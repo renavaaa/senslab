@@ -1,4 +1,4 @@
-# SensLab
+# SensLab — alat konversi sensitivitas FPS.
 
 Web tool untuk **mencari sensitivitas game FPS kompetitif**: konversi sens antar game, hitung eDPI & cm/360°, dan uji sens langsung di browser lewat aim test 12 target.
 
