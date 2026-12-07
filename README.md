@@ -1,2 +1,117 @@
-# senslab
-website to find ur sens on fps games competitive
+# SensLab
+
+Web tool untuk **mencari sensitivitas game FPS kompetitif**: konversi sens antar game, hitung eDPI & cm/360°, dan uji sens langsung di browser lewat aim test 12 target.
+
+Semuanya statis — HTML, CSS, dan JavaScript tanpa build step, tanpa dependency, tanpa login. Data riwayat uji disimpan di `localStorage` browser.
+
+## Cara menjalankan
+
+Buka `index.html` langsung di browser (double-click), atau jalankan server lokal:
+
+```powershell
+cd senslab
+python -m http.server 8080
+```
+
+Lalu buka `http://localhost:8080`.
+
+> Aim test memakai Pointer Lock + raw input, jadi paling nyaman di Chrome/Edge/Firefox desktop. Di layar sentuh, aim test dinonaktifkan dan hanya konverter yang tampil.
+
+## Fitur
+
+- **Konverter sensitivitas** antar 10 game FPS dengan perhitungan jarak putaran 360° (cm/360°), bukan sekadar perbandingan angka.
+- **eDPI, cm/360°, inch/360°, counts/360°** untuk profil sens yang sedang diisi.
+- **Profil sens** (ekstrem tinggi → ekstrem rendah) dengan penjelasan singkat dan skala visual.
+- **Aim test** 12 target: FOV 90°, target muncul acak, mengukur akurasi dan waktu per target, memberi skor 0–100.
+- **AI Sens Advisor (lokal)**: setelah beberapa uji, tool memetakan skor terhadap cm/360° dan menyarankan angka sens berikutnya. Butuh minimal 3 titik sens (ideal 5), lengkap dengan grafik, tingkat keyakinan, dan tombol langsung uji rekomendasi.
+- **AI online (opsional, OpenRouter)**: kirim seluruh riwayat uji ke LLM pilihanmu untuk analisis yang lebih kontekstual. Key disimpan di browser, advisor lokal tetap tampil sebagai pembanding/fallback.
+- **Perbandingan iteratif**: tombol ±10% sens dari hasil uji, riwayat 8 skor terbaik, penanda BEST.
+- **Referensi terbuka**: tabel yaw tiap game dan rentang cm/360° umum.
+- Responsif, dark theme, animasi hemat, dukungan `prefers-reduced-motion`.
+
+## Rumus yang dipakai
+
+```
+cm/360°      = (360 / (yaw × sens)) / DPI × 2.54
+counts/360°  = 360 / (yaw × sens)
+eDPI         = DPI × sens
+sens target  = sens asal × (yaw asal / yaw target)   // DPI sama
+```
+
+`yaw` adalah derajat putaran kamera per satu count mouse pada sens 1.
+
+## Nilai yaw game
+
+| Game | Yaw (°/count) |
+| --- | --- |
+| VALORANT | 0.07 |
+| Counter-Strike 2 | 0.022 |
+| Apex Legends | 0.022 |
+| Overwatch 2 | 0.0066 |
+| Rainbow Six Siege | 0.00572958 |
+| Call of Duty / Warzone | 0.0066 |
+| Fortnite | 0.00555556 (slider dalam %) |
+| Marvel Rivals | 0.0175 |
+| The Finals | 0.001 |
+| Destiny 2 | 0.0066 |
+
+Konversi mengasumsikan **hipfire**, FOV default, dan multiplier ADS 1.0. Game bisa mengubah skala setelah update — verifikasi dengan memutar 360° di game.
+
+## Struktur
+
+```
+senslab/
+├─ index.html   # markup & konten
+├─ styles.css   # tema, layout, komponen
+├─ app.js       # konverter, kalkulator, aim test, advisor lokal + OpenRouter
+└─ README.md
+```
+
+## AI Sens Advisor
+
+Ada dua lapis analisis yang tampil setelah uji selesai: **AI online** di atas dan **AI lokal** di bawah.
+
+### AI lokal (selalu jalan)
+
+1. Ambil maksimal 5 **titik sens berbeda** terakhir (semua game, karena cm/360° bisa dibandingkan). Uji berulang di sens yang sama digabung dan dipakai skor terbaiknya.
+2. Titik data = `log(cm/360°)` vs skor, supaya perubahan sens terbaca proporsional.
+3. Kalau ada ≥3 titik, fit kurva kuadratik dan cari puncaknya. Kalau puncak masih di dalam rentang uji, itu jadi rekomendasi. Kalau tidak, algoritma mengambil titik tengah antara sens terbaik dan tetangga terbaiknya, atau satu langkah 10% bila puncak ada di tepi.
+4. Angka rekomendasi dikonversi balik ke sens game aktif memakai DPI yang sama, lalu bisa langsung diuji lewat tombol **Uji rekomendasi**.
+
+Tingkat keyakinan: **tinggi** bila ≥5 titik, kurva cocok (R² ≥ 0.55), dan rekomendasi di dalam rentang uji; **sedang** bila ≥4 titik atau puncak kurva terdeteksi; **rendah** bila data masih <3 atau semua uji memakai sens sama.
+
+### AI online (opsional)
+
+1. Klik **Hubungkan AI online**, pilih provider, lalu tempel API key dari [OpenRouter](https://openrouter.ai/keys), [Groq](https://console.groq.com/keys), atau [Google AI Studio](https://aistudio.google.com/apikey). Pilih model atau gunakan model bawaan, lalu klik **Simpan & aktifkan**.
+2. Setiap uji selesai, tool mengirim data terstruktur ke provider aktif: game, DPI, sens, cm/360°, skor, akurasi, waktu, ringkasan per titik sens, dan **daftar kandidat sens yang sudah dihitung**.
+3. Model tidak diminta menghitung sens sendiri — ia hanya memilih satu ID kandidat. Tool memvalidasi pilihan itu dan mengonversinya ke angka sens pasti, jadi tidak ada salah hitung dari LLM.
+4. Jawaban yang diharapkan: kandidat, tingkat keyakinan, alasan, catatan noise data, dan instruksi uji berikutnya. Semua ditampilkan dalam bahasa Indonesia.
+
+SensLab menyimpan satu konfigurasi aktif. Saat berpindah provider, masukkan API key milik provider baru; konfigurasi baru menggantikan yang lama. Key disimpan sebagai teks biasa di `localStorage` dan hanya dikirim ke provider aktif. Data uji juga dikirim ke provider tersebut. Jangan gunakan fitur ini di komputer bersama. Kuota dan ketersediaan model gratis dapat berubah.
+
+Auto-analisis berjalan setiap uji selesai. Untuk berhenti tanpa menghapus key, buka **Pengaturan → Nonaktifkan**. Tombol **Hapus key** menghapus key dari browser.
+
+Kalau API gagal (key salah, limit, offline, atau model tidak tersedia), advisor lokal tetap tampil dan rekomendasi lokal bisa langsung dipakai.
+
+### Kalau muncul error 429 (rate limit)
+
+Model gratis di OpenRouter dibatasi per menit dan per hari, dan SensLab memanggil API tiap uji selesai — jadi kuota bisa cepat habis. Pilihannya:
+
+- Tunggu sampai tombol **Coba lagi** aktif kembali (tool membaca `Retry-After` dari OpenRouter bila ada).
+- Ganti ke model gratis lain di **Pengaturan** (contoh: `google/gemma-4-26b-a4b-it:free`, `nvidia/nemotron-3-ultra-550b-a55b:free`, atau `openrouter/free`) — limit berlaku per model.
+- Isi saldo OpenRouter sedikit; purchase kredit menaikkan limit harian model gratis.
+- Atau klik **Nonaktifkan** dan pakai advisor lokal saja. Key tetap tersimpan.
+
+> Kedua advisor adalah alat bantu, bukan patokan mutlak. Skor aim test dipengaruhi fokus, mouse, dan kondisi tangan — konfirmasi rekomendasi dengan uji ulang.
+
+## Catatan aim test
+
+- Klik **Mulai uji**, izinkan pointer lock, lalu klik target secepat mungkin.
+- `Esc` = jeda. Timer berhenti selama jeda.
+- Jika browser menolak pointer lock (misalnya karena cooldown setelah `Esc`), klik **Lanjutkan/Coba lagi** setelah jeda singkat.
+- Skor memakai 55% kecepatan + 45% akurasi. Gunakan hasilnya untuk **membandingkan sens**, bukan sebagai nilai absolut skill.
+- Pointer acceleration dari OS bisa memengaruhi hasil; raw input (`unadjustedMovement`) diminta jika browser mendukung.
+
+## Disclaimer
+
+Proyek ini bukan afiliasi game mana pun. Angka referensi komunitas dan dapat berubah. Gunakan sebagai alat bantu, bukan patokan mutlak.

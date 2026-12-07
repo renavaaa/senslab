@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SensLab — Konverter & Pencari Sensitivitas FPS</title>
+  <meta name="description" content="Konversi sensitivitas antar game FPS, hitung eDPI dan cm/360, lalu uji sens terbaikmu langsung di browser. Gratis, tanpa login." />
+  <meta name="theme-color" content="#07090f" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='14' fill='%2307090f' stroke='%2335e0ff' stroke-width='2'/><circle cx='16' cy='16' r='6' fill='none' stroke='%23b6ff3d' stroke-width='2'/><path d='M16 2v8M16 22v8M2 16h8M22 16h8' stroke='%2335e0ff' stroke-width='2'/></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body id="top">
+  <a class="skip-link" href="#konverter">Lewati ke konverter</a>
+
+  <header class="nav">
+    <div class="wrap nav-inner">
+      <a class="logo" href="#top" aria-label="SensLab, kembali ke atas">
+        <svg class="logo-mark" viewBox="0 0 32 32" aria-hidden="true">
+          <circle cx="16" cy="16" r="13.5" fill="none" stroke="url(#lg)" stroke-width="2" />
+          <circle cx="16" cy="16" r="5.5" fill="none" stroke="#b6ff3d" stroke-width="2" />
+          <path d="M16 2.5v7M16 22.5v7M2.5 16h7M22.5 16h7" stroke="#35e0ff" stroke-width="2" stroke-linecap="round" />
+          <defs>
+            <linearGradient id="lg" x1="0" y1="0" x2="32" y2="32">
+              <stop stop-color="#35e0ff" />
+              <stop offset="1" stop-color="#a78bfa" />
+            </linearGradient>
+          </defs>
+        </svg>
+        <span>senslab<em>.</em></span>
+      </a>
+
+      <nav class="nav-links" aria-label="Navigasi utama">
+        <a href="#konverter">Konverter</a>
+        <a href="#uji">Uji sens</a>
+        <a href="#panduan">Panduan</a>
+        <a href="#referensi">Referensi</a>
+      </nav>
+
+      <a class="btn primary small nav-cta" href="#uji">Uji sekarang</a>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <!-- HERO -->
+    <section class="hero">
+      <div class="hero-copy">
+        <div class="eyebrow"><span class="live-dot"></span> SENS FINDER · 10 GAME FPS KOMPETITIF</div>
+        <h1>Temukan sens FPS<br /><span class="grad">yang paling pas buat aim kamu.</span></h1>
+        <p class="lede">
+          Konversi sensitivitas antar game, hitung eDPI &amp; cm/360°, lalu uji sens langsung
+          di browser. Gratis, tanpa login — cukup mouse kamu.
+        </p>
+        <div class="hero-actions">
+          <a class="btn primary" href="#konverter">Mulai konversi</a>
+          <a class="btn ghost" href="#uji">
+            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M5 3.5 11.5 8 5 12.5z" fill="currentColor"/></svg>
+            Coba aim test
+          </a>
+        </div>
+        <ul class="hero-badges">
+          <li>Konversi 1:1</li>
+          <li>Raw input</li>
+          <li>Tanpa akun</li>
+        </ul>
+      </div>
+
+      <div class="hero-visual" aria-hidden="true">
+        <div class="orbit-card">
+          <div class="orbit">
+            <span class="ring ring-1"></span>
+            <span class="ring ring-2"></span>
+            <span class="ring ring-3"></span>
+            <span class="target-ping"></span>
+            <svg class="crosshair-lg" viewBox="0 0 72 72">
+              <circle cx="36" cy="36" r="20" fill="none" stroke="rgba(182,255,61,.25)" stroke-width="1" />
+              <path d="M36 8v14M36 50v14M8 36h14M50 36h14" stroke="#b6ff3d" stroke-width="2.5" stroke-linecap="round" />
+              <circle cx="36" cy="36" r="2.4" fill="#b6ff3d" />
+            </svg>
+          </div>
+          <div class="orbit-stats">
+            <div>
+              <span>cm / 360°</span>
+              <b>34.6</b>
+            </div>
+            <div>
+              <span>eDPI</span>
+              <b>1200</b>
+            </div>
+          </div>
+          <div class="orbit-badge"><span class="live-dot"></span> PROFIL SEIMBANG</div>
+        </div>
+        <div class="float-chip chip-1"><span class="chip-dot lime"></span> target 12 / 12</div>
+        <div class="float-chip chip-2"><span class="chip-dot cyan"></span> avg 0.72s</div>
+      </div>
+    </section>
+
+    <!-- CONVERTER -->
+    <section class="section" id="konverter">
+      <div class="section-head">
+        <div>
+          <span class="section-index">01 — KONVERTER</span>
+          <h2>Pindah game tanpa kehilangan feel.</h2>
+        </div>
+        <p>Masukkan sens dan DPI kamu. Kami samakan jarak putaran 360°, bukan angka mentahnya — jadi feel aim tetap konsisten di game baru.</p>
+      </div>
+
+      <div class="card converter">
+        <div class="conv-col">
+          <div class="field">
+            <label for="convFrom">Dari game</label>
+            <div class="select-wrap">
+              <span class="dot" id="convFromDot"></span>
+              <select id="convFrom"></select>
+            </div>
+          </div>
+          <div class="field">
+            <label for="convSens">Sensitivitas in-game</label>
+            <input id="convSens" type="number" inputmode="decimal" min="0.001" max="10000" step="0.001" value="1.5" />
+          </div>
+          <div class="field">
+            <label for="convDpi">DPI mouse</label>
+            <input id="convDpi" type="number" inputmode="numeric" min="100" max="32000" step="50" value="800" />
+          </div>
+        </div>
+
+        <button class="swap-btn" id="swapBtn" type="button" aria-label="Tukar game asal dan tujuan" title="Tukar game">
+          <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">
+            <path d="M7 4 4 7l3 3M4 7h13a3 3 0 0 1 3 3M17 20l3-3-3-3M20 17H7a3 3 0 0 1-3-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+
+        <div class="conv-col">
+          <div class="field">
+            <label for="convTo">Ke game</label>
+            <div class="select-wrap">
+              <span class="dot" id="convToDot"></span>
+              <select id="convTo"></select>
+            </div>
+          </div>
+          <div class="field">
+            <label>Hasil sensitivitas</label>
+            <div class="result-box">
+              <div>
+                <strong id="convResult">0.4714</strong>
+                <span class="result-caption">pakai angka ini di game tujuan</span>
+              </div>
+              <button class="icon-btn" id="copyBtn" type="button" aria-label="Salin hasil sensitivitas" title="Salin">
+                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                  <rect x="9" y="9" width="11" height="11" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.7" />
+                  <path d="M15 5.5A2.5 2.5 0 0 0 12.5 3H6.5A2.5 2.5 0 0 0 4 5.5v6A2.5 2.5 0 0 0 6.5 14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+                </svg>
+              </button>
+            </div>
+          </div>
+          <p class="conv-note" id="convNote">Nilai ini dipakai di VALORANT dengan DPI 800.</p>
+
+        </div>
+      </div>
+
+      <div class="metrics">
+        <div class="metric">
+          <span class="metric-label">eDPI</span>
+          <strong class="metric-value" id="mEdpi">1,200</strong>
+          <span class="metric-sub">DPI × sens</span>
+        </div>
+        <div class="metric">
+          <span class="metric-label">cm / 360°</span>
+          <strong class="metric-value" id="mCm">34.6</strong>
+          <span class="metric-sub">jarak mouse untuk 1 putaran</span>
+        </div>
+        <div class="metric">
+          <span class="metric-label">inch / 360°</span>
+          <strong class="metric-value" id="mIn">13.6</strong>
+          <span class="metric-sub">alternatif satuan imperial</span>
+        </div>
+        <div class="metric">
+          <span class="metric-label">Counts / 360°</span>
+          <strong class="metric-value" id="mCounts">10,909</strong>
+          <span class="metric-sub">jumlah input mouse mentah</span>
+        </div>
+      </div>
+
+      <div class="scale">
+        <div class="scale-head">
+          <div class="scale-title">
+            <span class="metric-label">Profil sens</span>
+            <strong id="profileLabel">Seimbang</strong>
+          </div>
+          <div class="scale-cm"><strong id="scaleCm">34.6</strong><span>cm / 360°</span></div>
+        </div>
+        <div class="scale-track" id="scaleTrack">
+          <div class="scale-marker" id="scaleMarker" style="left:37%"></div>
+        </div>
+        <div class="scale-ticks" aria-hidden="true">
+          <span style="left:6.25%">10</span>
+          <span style="left:18.75%">20</span>
+          <span style="left:31.25%">30</span>
+          <span style="left:50%">45</span>
+          <span style="left:68.75%">60</span>
+          <span style="left:93.75%">80 cm</span>
+        </div>
+        <p class="scale-desc" id="profileDesc">Zona favorit banyak pemain FPS kompetitif: cepat, tapi masih terkontrol.</p>
+      </div>
+    </section>
+
+    <!-- AIM TEST -->
+    <section class="section" id="uji">
+      <div class="section-head">
+        <div>
+          <span class="section-index">02 — AIM TEST</span>
+          <h2>Uji, jangan cuma nebak.</h2>
+        </div>
+        <p>Klik 12 target secepat dan seakurat mungkin. Coba beberapa nilai sens, bandingkan skornya, lalu pilih yang paling konsisten.</p>
+      </div>
+
+      <div class="tester card" id="tester">
+        <aside class="test-setup">
+          <h3>Pengaturan uji</h3>
+          <div class="field">
+            <label for="testGame">Game</label>
+            <div class="select-wrap">
+              <span class="dot" id="testGameDot"></span>
+              <select id="testGame"></select>
+            </div>
+          </div>
+          <div class="field">
+            <label for="testSens">Sensitivitas in-game</label>
+            <input id="testSens" type="number" inputmode="decimal" min="0.001" max="10000" step="0.001" value="0.4" />
+          </div>
+          <div class="field">
+            <label for="testDpi">DPI mouse</label>
+            <input id="testDpi" type="number" inputmode="numeric" min="100" max="32000" step="50" value="800" />
+          </div>
+
+          <div class="mini-metrics">
+            <div><span>cm / 360°</span><b id="testCm">40.8</b></div>
+            <div><span>eDPI</span><b id="testEdpi">320</b></div>
+          </div>
+
+          <button class="btn primary wide" id="startTest" type="button">Mulai uji</button>
+          <p class="hint">12 target · FOV 90° · raw input. Tekan <kbd>Esc</kbd> untuk jeda.</p>
+        </aside>
+
+        <div class="arena-wrap" id="arenaWrap">
+          <canvas id="arena" aria-label="Area aim test. Klik target yang muncul.">Browser kamu tidak mendukung canvas.</canvas>
+          <div class="arena-overlay" id="arenaOverlay"></div>
+          <div class="arena-hud" id="arenaHud">
+            <div class="hud-pill">Target <b id="hudTargets">0/12</b></div>
+            <div class="hud-pill">Akurasi <b id="hudAcc">–</b></div>
+            <div class="hud-pill">Waktu <b id="hudTime">0.0s</b></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="test-results card" id="testResults" hidden>
+        <div class="results-top">
+          <div>
+            <div class="results-kicker">
+              <span class="metric-label">Hasil uji</span>
+              <span class="new-best" id="newBestBadge" hidden>REKOR BARU</span>
+            </div>
+            <h3 id="resTitle">—</h3>
+          </div>
+          <div class="score-badge"><b id="resScore">0</b><span>/100</span></div>
+        </div>
+
+        <div class="results-grid">
+          <div class="stat"><span>Akurasi</span><strong id="resAcc">—</strong></div>
+          <div class="stat"><span>Rata-rata / target</span><strong id="resTime">—</strong></div>
+          <div class="stat"><span>cm / 360°</span><strong id="resCm">—</strong></div>
+          <div class="stat"><span>eDPI</span><strong id="resEdpi">—</strong></div>
+        </div>
+
+        <p class="verdict" id="resVerdict"></p>
+
+        <div class="result-actions">
+          <button class="btn ghost" id="retryLower" type="button">−10% sens</button>
+          <button class="btn primary" id="retrySame" type="button">Ulangi</button>
+          <button class="btn ghost" id="retryHigher" type="button">+10% sens</button>
+        </div>
+
+        <div class="coach online-coach" id="onlineCoach" hidden>
+          <div class="coach-head">
+            <div class="coach-head-left">
+              <span class="coach-badge online">
+                <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                  <path d="M8 1.2a6.8 6.8 0 1 0 0 13.6A6.8 6.8 0 0 0 8 1.2Zm0 1.5c.9 0 1.74.57 2.36 1.6H5.64C6.26 3.27 7.1 2.7 8 2.7ZM4.42 5.8h7.16c.17.49.29 1.02.34 1.6H4.08c.05-.58.17-1.11.34-1.6ZM3.68 8.9h8.64c-.02.56-.1 1.1-.24 1.6H3.92c-.14-.5-.22-1.04-.24-1.6Zm1.1 3.1h6.44c-.62 1.03-1.46 1.6-2.36 1.6-.9 0-1.74-.57-2.36-1.6Z" fill="currentColor"/>
+                </svg>
+                AI Online
+              </span>
+              <span class="coach-source" id="onlineSource">OpenRouter</span>
+            </div>
+            <div class="online-head-right">
+              <span class="confidence" id="onlineStatus" data-level="rendah">Belum aktif</span>
+              <button class="btn ghost tiny" id="onlineSettingsBtn" type="button">Pengaturan</button>
+            </div>
+          </div>
+
+          <div class="online-teaser" id="onlineTeaser">
+            <div class="online-teaser-copy">
+              <strong id="onlineTeaserTitle">Data sedikit? Biar model yang membaca polanya.</strong>
+              <p id="onlineTeaserText">AI online menerima seluruh riwayat uji, lalu memilih sens dari kandidat yang sudah dihitung. Key disimpan di browser ini.</p>
+            </div>
+            <button class="btn primary small" id="onlineConnect" type="button">Hubungkan AI online</button>
+          </div>
+
+          <div class="online-setup" id="onlineSetup" hidden>
+            <p class="online-setup-lead">Hubungkan provider AI supaya AI online bisa menganalisis seluruh riwayat uji. Ketiganya punya tier gratis tanpa kartu kredit. Advisor lokal tetap tampil di bawah sebagai pembanding.</p>
+            <div class="online-form">
+              <div class="field">
+                <label for="aiProvider">Provider</label>
+                <select id="aiProvider">
+                  <option value="openrouter">OpenRouter (banyak model)</option>
+                  <option value="groq">Groq</option>
+                  <option value="gemini">Google Gemini (gratis)</option>
+                </select>
+              </div>
+              <div class="field" id="aiKeyField">
+                <label for="aiKey" id="aiKeyLabel">API key</label>
+                <input id="aiKey" type="password" placeholder="sk-or-v1-…" autocomplete="off" spellcheck="false">
+              </div>
+              <div class="field">
+                <label for="aiModel">Model</label>
+                <input id="aiModel" type="text" list="aiModelList" placeholder="google/gemma-4-31b-it:free" autocomplete="off" spellcheck="false">
+                <datalist id="aiModelList">
+                  <option value="google/gemma-4-31b-it:free">Gemma 4 31B — gratis</option>
+                </datalist>
+              </div>
+            </div>
+            <div class="online-setup-actions">
+              <button class="btn primary small" id="aiSave" type="button">Simpan &amp; aktifkan</button>
+              <button class="btn ghost small" id="aiDisable" type="button" hidden>Nonaktifkan</button>
+              <button class="btn ghost small" id="aiClear" type="button" hidden>Hapus key</button>
+              <a class="online-link" id="aiKeyLink" href="https://openrouter.ai/keys" target="_blank" rel="noopener noreferrer">Buat key OpenRouter ↗</a>
+            </div>
+            <p class="online-fine">Data uji (game, sens, DPI, skor, akurasi) dikirim ke provider yang dipilih. Key tersimpan sebagai teks biasa di localStorage browser ini — jangan pakai di komputer bersama. Jika browser memblokir permintaan dari file://, jalankan lewat server lokal (lihat README).</p>
+          </div>
+
+          <div class="online-loading" id="onlineLoading" hidden>
+            <span class="online-spinner" aria-hidden="true"></span>
+            <div>
+              <strong id="onlineLoadingTitle">Menganalisis data uji…</strong>
+              <p id="onlineLoadingText">Menghubungi OpenRouter.</p>
+            </div>
+          </div>
+
+          <div class="online-error" id="onlineError" hidden>
+            <strong>Analisis online gagal.</strong>
+            <p id="onlineErrorText"></p>
+            <p class="online-error-tip" id="onlineErrorTip" hidden></p>
+            <div class="coach-actions">
+              <button class="btn ghost small" id="onlineRetry" type="button">Coba lagi</button>
+              <button class="btn ghost small" id="onlineErrorSettings" type="button">Pengaturan</button>
+            </div>
+          </div>
+
+          <div id="onlineResult" hidden>
+            <div class="coach-body">
+              <div class="coach-main">
+                <div class="online-label-row">
+                  <span class="metric-label">Rekomendasi AI online</span>
+                  <span class="online-model" id="onlineModelTag"></span>
+                </div>
+                <div class="coach-rec">
+                  <strong id="onlineSens">—</strong>
+                  <span class="coach-unit" id="onlineUnit">uji berikutnya</span>
+                </div>
+                <p class="coach-context" id="onlineContext"></p>
+                <div class="coach-stats" id="onlineStats"></div>
+                <p class="online-headline" id="onlineHeadline"></p>
+                <p class="coach-why" id="onlineReasoning"></p>
+                <div class="coach-actions">
+                  <button class="btn primary small" id="onlineTry" type="button">Uji rekomendasi</button>
+                  <button class="btn ghost small" id="onlineCopy" type="button">Salin angka</button>
+                  <button class="btn ghost small" id="onlineAgain" type="button">Analisis ulang</button>
+                </div>
+                <p class="coach-note" id="onlineNote"></p>
+              </div>
+              <div class="online-panels">
+                <div class="online-panel">
+                  <span class="metric-label">Catatan data</span>
+                  <p id="onlineNoise"></p>
+                </div>
+                <div class="online-panel">
+                  <span class="metric-label">Uji berikutnya</span>
+                  <p id="onlineNext"></p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="coach" id="coachCard" hidden>
+          <div class="coach-head">
+            <div class="coach-head-left">
+              <span class="coach-badge">
+                <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                  <path d="M8 1.6 9.55 6.05 14 7.6 9.55 9.15 8 13.6 6.45 9.15 2 7.6 6.45 6.05z" fill="currentColor"/>
+                </svg>
+                AI Lokal
+              </span>
+              <span class="coach-source" id="coachSource"></span>
+            </div>
+            <span class="confidence" id="coachConfidence" data-level="sedang">Keyakinan sedang</span>
+          </div>
+
+          <div class="coach-body">
+            <div class="coach-main">
+              <span class="metric-label" id="coachLabel">Rekomendasi sens</span>
+              <div class="coach-rec">
+                <strong id="coachSens">—</strong>
+                <span class="coach-unit" id="coachUnit">uji berikutnya</span>
+              </div>
+              <p class="coach-context" id="coachContext"></p>
+              <div class="coach-stats" id="coachStats"></div>
+              <p class="coach-why" id="coachWhy"></p>
+              <div class="coach-actions">
+                <button class="btn primary small" id="coachTry" type="button">Uji rekomendasi</button>
+                <button class="btn ghost small" id="coachCopy" type="button">Salin angka</button>
+              </div>
+              <p class="coach-note" id="coachNote"></p>
+            </div>
+            <div class="coach-chart-wrap">
+              <div class="coach-chart" id="coachChart"></div>
+              <div class="coach-legend" id="coachLegend">
+                <span><i class="legend-dot"></i> hasil uji</span>
+                <span><i class="legend-line"></i> rekomendasi</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="history-head">
+          <div>
+            <h4>Riwayat uji</h4>
+            <p>Disimpan di browser ini, diurutkan dari skor tertinggi.</p>
+          </div>
+          <button class="link-btn" id="clearHistory" type="button">Hapus riwayat</button>
+        </div>
+        <div class="table-scroll">
+          <table class="history">
+            <thead>
+              <tr><th>#</th><th>Game</th><th>Sens</th><th>cm/360</th><th>Akurasi</th><th>Waktu</th><th>Skor</th></tr>
+            </thead>
+            <tbody id="historyBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- GUIDE -->
+    <section class="section" id="panduan">
+      <div class="section-head">
+        <div>
+          <span class="section-index">03 — PANDUAN</span>
+          <h2>Aturan main mencari sens.</h2>
+        </div>
+        <p>Tidak ada sens "terbaik" di dunia. Yang ada: sens yang cocok dengan tangan, mousepad, dan gaya aim kamu. Ini cara mencarinya tanpa buang waktu.</p>
+      </div>
+
+      <div class="guide-grid">
+        <article class="guide-card">
+          <span class="guide-num">01</span>
+          <h3>Mulai dari 30–40 cm/360°</h3>
+          <p>Rentang paling aman untuk FPS. Cukup cepat buat flick, cukup lambat buat micro-adjust. Dari sini kamu bisa naik atau turun tanpa ekstrem.</p>
+        </article>
+        <article class="guide-card">
+          <span class="guide-num">02</span>
+          <h3>Ubah maksimal 10% per iterasi</h3>
+          <p>Perubahan kecil lebih mudah dirasakan dan dinilai. Sens 0.40 → 0.36 jauh lebih masuk akal daripada langsung pindah ke 0.20.</p>
+        </article>
+        <article class="guide-card">
+          <span class="guide-num">03</span>
+          <h3>Beri waktu 3–7 hari</h3>
+          <p>Muscle memory butuh waktu. Jangan menilai sens baru setelah 2 match. Pakai minimal beberapa sesi sebelum memutuskan.</p>
+        </article>
+        <article class="guide-card">
+          <span class="guide-num">04</span>
+          <h3>DPI tidak menentukan skill</h3>
+          <p>800 DPI × 2 sens sama saja dengan 1600 DPI × 1 sens. Yang menentukan adalah eDPI dan cm/360°, bukan angka DPI-nya.</p>
+        </article>
+        <article class="guide-card">
+          <span class="guide-num">05</span>
+          <h3>ADS punya multiplier sendiri</h3>
+          <p>Konverter ini fokus ke hipfire 360°. Sens ADS/scope diatur terpisah lewat multiplier — samakan dulu hipfire, baru tuning ADS.</p>
+        </article>
+        <article class="guide-card">
+          <span class="guide-num">06</span>
+          <h3>Satu sens untuk semua game</h3>
+          <p>Begitu menemukan cm/360° favorit, konversikan ke game lain dan pertahankan. Aim jadi lebih mudah dilatih karena feel-nya konsisten.</p>
+        </article>
+      </div>
+
+      <div class="faq">
+        <h3>Pertanyaan yang sering muncul</h3>
+        <details>
+          <summary>Kenapa eDPI tidak bisa dibandingkan antar game?</summary>
+          <p>Karena tiap game punya skala input berbeda (yaw). eDPI hanya bermakna di dalam game yang sama. Untuk membandingkan antar game, gunakan cm/360° — jarak fisik mouse untuk satu putaran penuh.</p>
+        </details>
+        <details>
+          <summary>Apakah sens pro harus ditiru?</summary>
+          <p>Boleh jadi referensi, bukan target. Sens pro terbentuk dari bertahun-tahun kebiasaan, ukuran mousepad, dan gaya aim. Mulai dari rentang nyaman, lalu sesuaikan dengan tanganmu sendiri.</p>
+        </details>
+        <details>
+          <summary>Berapa DPI mouse yang ideal?</summary>
+          <p>Yang penting sensornya tidak dipaksa di luar batas natural. 400, 800, dan 1600 DPI semuanya dipakai pro. Pilih DPI yang nyaman di desktop, lalu sesuaikan sens in-game agar cm/360°-nya pas.</p>
+        </details>
+        <details>
+          <summary>Kenapa hasil konversi terasa sedikit berbeda di game?</summary>
+          <p>FOV, skala ADS, mouse acceleration, dan perbedaan engine bisa mengubah feel. Konversi 360° adalah titik awal yang akurat untuk hipfire — selalu verifikasi dengan berputar 360° di game.</p>
+        </details>
+        <details>
+          <summary>Apakah aim test di browser ini akurat?</summary>
+          <p>Test ini memakai konversi sudut yang sama dengan in-game dan meminta raw input, jadi bagus untuk membandingkan sens secara relatif. Tetap ada faktor browser dan sistem operasi, jadi gunakan hasilnya sebagai panduan, bukan angka mutlak.</p>
+        </details>
+      </div>
+    </section>
+
+    <!-- REFERENCE -->
+    <section class="section" id="referensi">
+      <div class="section-head">
+        <div>
+          <span class="section-index">04 — REFERENSI</span>
+          <h2>Skala tiap game, terbuka.</h2>
+        </div>
+        <p>Nilai yaw = derajat putaran kamera per satu count mouse pada sens 1. Rentang cm/360° adalah referensi umum komunitas, bukan patokan mutlak.</p>
+      </div>
+
+      <div class="card table-card">
+        <div class="table-scroll">
+          <table class="games-table">
+            <thead>
+              <tr><th>Game</th><th>Yaw / count</th><th>Rentang cm/360° umum</th><th></th></tr>
+            </thead>
+            <tbody id="gameTable"></tbody>
+          </table>
+        </div>
+        <p class="table-note">
+          Konversi mengasumsikan hipfire, FOV default, dan multiplier 1.0. Game dapat mengubah skala setelah update — verifikasi dengan putaran 360° di game.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer-inner">
+      <div class="footer-brand">
+        <a class="logo" href="#top">
+          <svg class="logo-mark" viewBox="0 0 32 32" aria-hidden="true">
+            <circle cx="16" cy="16" r="13.5" fill="none" stroke="#35e0ff" stroke-width="2" />
+            <circle cx="16" cy="16" r="5.5" fill="none" stroke="#b6ff3d" stroke-width="2" />
+          </svg>
+          <span>senslab<em>.</em></span>
+        </a>
+        <p>Alat bantu sens untuk pemain FPS kompetitif. Dibuat untuk dipakai, bukan dikagumi.</p>
+      </div>
+      <div class="footer-links">
+        <a href="#konverter">Konverter</a>
+        <a href="#uji">Aim test</a>
+        <a href="#panduan">Panduan</a>
+        <a href="#referensi">Referensi</a>
+      </div>
+    </div>
+    <div class="wrap footer-bottom">
+      <span>© <span id="year">2026</span> SensLab</span>
+      <span>Bukan afiliasi game mana pun. Angka sensitivitas bisa berubah setelah update game.</span>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
