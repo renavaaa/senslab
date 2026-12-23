@@ -177,9 +177,15 @@ const els = {
   retryLower: $('#retryLower'),
   retrySame: $('#retrySame'),
   retryHigher: $('#retryHigher'),
+  shareResult: $('#shareResult'),
+  sharedBanner: $('#sharedBanner'),
   historyBody: $('#historyBody'),
   clearHistory: $('#clearHistory'),
   gameTable: $('#gameTable'),
+  proTabs: $('#proTabs'),
+  proBody: $('#proBody'),
+  proUserDpi: $('#proUserDpi'),
+  proSource: $('#proSource'),
   toast: $('#toast'),
   year: $('#year'),
 };
@@ -402,6 +408,119 @@ function renderGamesTable() {
 }
 
 /* ============================================================
+   Pro presets
+   ============================================================ */
+
+// Sumber: prosettings.net (daftar VALORANT, CS2, Apex Legends), dicek 23 Desember 2026.
+// dpi + sens = sens hipfire; multiplier ADS/scope tidak disertakan.
+const PRO_PRESETS = {
+  valorant: [
+    { player: 'TenZ', team: 'T1', dpi: 1600, sens: 0.275 },
+    { player: 'f0rsakeN', team: 'Paper Rex', dpi: 800, sens: 0.55 },
+    { player: 'something', team: 'Paper Rex', dpi: 800, sens: 0.58 },
+    { player: 't3xture', team: 'Gen.G', dpi: 800, sens: 0.45 },
+    { player: 'nAts', team: 'Team Liquid', dpi: 800, sens: 0.49 },
+    { player: 'Zekken', team: 'NRG', dpi: 1600, sens: 0.175 },
+  ],
+  cs2: [
+    { player: 'ZywOo', team: 'Team Vitality', dpi: 400, sens: 2.0 },
+    { player: 'donk', team: 'Team Spirit', dpi: 800, sens: 1.25 },
+    { player: 'm0NESY', team: 'Falcons Esports', dpi: 400, sens: 2.3 },
+    { player: 'NiKo', team: 'Falcons Esports', dpi: 800, sens: 0.8 },
+    { player: 'ropz', team: 'Team Vitality', dpi: 400, sens: 1.77 },
+    { player: 'Twistzz', team: 'FaZe Clan', dpi: 400, sens: 1.59 },
+  ],
+  apex: [
+    { player: 'ImperialHal', team: 'Falcons Esports', dpi: 800, sens: 1.1 },
+    { player: 'Genburten', team: 'Crazy Thieves', dpi: 800, sens: 1.5 },
+    { player: 'Zer0', team: 'Team Liquid', dpi: 1600, sens: 0.6 },
+    { player: 'Albralelie', team: 'Stallions', dpi: 800, sens: 1.0 },
+    { player: 'sweet', team: 'NRG', dpi: 1600, sens: 0.65 },
+    { player: 'Monsoon', team: 'Sentinels', dpi: 800, sens: 0.8 },
+  ],
+};
+
+const PRO_GAME_ORDER = ['valorant', 'cs2', 'apex'];
+const PRO_SOURCES = {
+  valorant: 'https://prosettings.net/lists/valorant/',
+  cs2: 'https://prosettings.net/lists/cs2/',
+  apex: 'https://prosettings.net/lists/apex-legends/',
+};
+let proGame = 'valorant';
+let proActiveKey = '';
+
+function renderProTabs() {
+  els.proTabs.innerHTML = PRO_GAME_ORDER.map((gameId) => {
+    const active = gameId === proGame;
+    return `<button class="pro-tab" type="button" aria-pressed="${active}" data-pro-game="${gameId}">${GAMES[gameId].name}</button>`;
+  }).join('');
+  if (els.proSource) els.proSource.href = PRO_SOURCES[proGame];
+}
+
+function renderProPresets() {
+  if (!els.proBody || !els.proTabs) return;
+  renderProTabs();
+  els.proBody.innerHTML = PRO_PRESETS[proGame].map((preset, index) => {
+    const cm = cm360For(proGame, preset.sens, preset.dpi);
+    const active = proActiveKey === `${proGame}:${index}`;
+    return `<tr class="${active ? 'active' : ''}">
+      <td><div class="pro-player"><strong>${escapeHtml(preset.player)}</strong><span class="pro-team">${escapeHtml(preset.team)}</span></div></td>
+      <td class="mono">${preset.dpi}</td>
+      <td class="mono">${num(preset.sens, 3)}</td>
+      <td class="mono">${Math.round(preset.sens * preset.dpi)}</td>
+      <td class="mono">${num(cm, 1)}</td>
+      <td><button class="mini-btn${active ? ' active' : ''}" type="button" data-pro-index="${index}">${active ? 'Target aktif' : 'Pakai buat target'}</button></td>
+    </tr>`;
+  }).join('');
+}
+
+function userTestDpi() {
+  const raw = parseFloat(els.testDpi.value);
+  return Math.round(clamp(Number.isFinite(raw) && raw > 0 ? raw : 800, 100, 32000));
+}
+
+function updateProDpiNote() {
+  if (!els.proUserDpi) return;
+  els.proUserDpi.textContent = String(userTestDpi());
+}
+
+function clearProActive() {
+  if (!proActiveKey) return;
+  proActiveKey = '';
+  renderProPresets();
+}
+
+function useProTarget(index) {
+  const list = PRO_PRESETS[proGame];
+  const preset = list && list[index];
+  if (!preset) return;
+
+  const userDpi = userTestDpi();
+  const cm = cm360For(proGame, preset.sens, preset.dpi);
+  const sens = roundSens(sensForCm(proGame, cm, userDpi));
+  if (!Number.isFinite(sens) || sens <= 0) return;
+
+  els.testGame.value = proGame;
+  setDot(els.testGameDot, proGame);
+  els.testDpi.value = String(userDpi);
+  els.testSens.value = num(sens, 4);
+  updateTestMeta();
+  els.testResults.hidden = true;
+  els.sharedBanner.hidden = true;
+  els.retrySame.textContent = 'Ulangi';
+
+  proActiveKey = `${proGame}:${index}`;
+  renderProPresets();
+  const testSection = els.tester.closest('.section') || els.tester;
+  testSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+  const proRef = userDpi === preset.dpi
+    ? ''
+    : ` (pro: ${preset.dpi} DPI × ${num(preset.sens, 3)})`;
+  toast(`Target ${preset.player}: ${GAMES[proGame].name} sens ${num(sens, 4)} @ ${userDpi} DPI${proRef}`);
+}
+
+/* ============================================================
    Aim test
    ============================================================ */
 
@@ -463,6 +582,7 @@ function updateTestMeta() {
     els.testCm.textContent = '—';
     els.testEdpi.textContent = '—';
   }
+  updateProDpiNote();
 }
 
 function readTestInputs() {
@@ -602,9 +722,14 @@ function finishTest() {
   showOverlay(finishedOverlay(entry), bindFinished);
 }
 
-function showResult(entry, isNewBest = false) {
+function showResult(entry, isNewBest = false, opts = {}) {
+  const shared = opts.shared === true;
+  currentEntry = entry;
+  clearProActive();
   els.testResults.hidden = false;
-  els.newBestBadge.hidden = !isNewBest;
+  els.sharedBanner.hidden = !shared;
+  els.newBestBadge.hidden = shared || !isNewBest;
+  els.retrySame.textContent = shared ? 'Coba sens ini' : 'Ulangi';
   els.resTitle.textContent = `${GAMES[entry.game].name} · sens ${num(entry.sens, 3)} @ ${Math.round(entry.dpi)} DPI`;
   els.resScore.textContent = entry.score;
   els.resAcc.textContent = `${Math.round(entry.acc * 100)}%`;
@@ -614,6 +739,107 @@ function showResult(entry, isNewBest = false) {
   els.resVerdict.textContent = verdictFor(entry);
   renderCoach(entry);
   renderOnlineAdvisor(entry);
+}
+
+/* ---------- Shareable result links ---------- */
+
+const SHARE_BASE_URL = 'https://renavaaa.github.io/senslab/';
+let currentEntry = null;
+
+function shareBaseUrl() {
+  if (/^https?:$/.test(location.protocol)) return location.origin + location.pathname;
+  return SHARE_BASE_URL;
+}
+
+function buildShareUrl(entry) {
+  const params = new URLSearchParams();
+  params.set('game', entry.game);
+  params.set('dpi', String(Math.round(entry.dpi)));
+  params.set('sens', num(entry.sens, 4));
+  params.set('score', String(entry.score));
+  params.set('acc', String(Math.round(entry.acc * 100)));
+  params.set('avg', num(entry.avg, 2));
+  return `${shareBaseUrl()}?${params.toString()}#uji`;
+}
+
+function readSharedResult() {
+  const params = new URLSearchParams(location.search);
+  if (!params.has('game') || !params.has('score')) return null;
+
+  const game = params.get('game');
+  if (!Object.hasOwn(GAMES, game)) return null;
+
+  const dpiRaw = Number(params.get('dpi'));
+  const sens = Number(params.get('sens'));
+  const score = Number(params.get('score'));
+  const accPct = Number(params.get('acc'));
+  const avg = Number(params.get('avg'));
+  if (!Number.isFinite(dpiRaw) || dpiRaw < 100 || dpiRaw > 32000) return null;
+  if (!Number.isFinite(sens) || sens < 0.001 || sens > 10000) return null;
+  if (!Number.isFinite(score) || !Number.isFinite(accPct) || !Number.isFinite(avg)) return null;
+  if (accPct < 0 || accPct > 100 || avg <= 0 || avg > 60) return null;
+
+  const dpi = Math.round(dpiRaw);
+  return {
+    game,
+    dpi,
+    sens,
+    cm: cm360For(game, sens, dpi),
+    edpi: sens * dpi,
+    score: Math.round(clamp(score, 0, 100)),
+    avg,
+    acc: accPct / 100,
+    shared: true,
+  };
+}
+
+function applySharedResult(shared) {
+  els.testGame.value = shared.game;
+  els.testDpi.value = String(shared.dpi);
+  els.testSens.value = num(shared.sens, 4);
+  setDot(els.testGameDot, shared.game);
+  updateTestMeta();
+  showResult(shared, false, { shared: true });
+
+  // The browser's hash scroll (#uji) and scroll restoration can land after load
+  // and override an early scrollIntoView, so scroll again once the page settles.
+  const scrollToResult = () => {
+    if (els.testResults.hidden) return;
+    els.testResults.scrollIntoView({ block: 'start' });
+  };
+  window.requestAnimationFrame(scrollToResult);
+  const settle = () => {
+    scrollToResult();
+    window.setTimeout(scrollToResult, 150);
+    window.setTimeout(scrollToResult, 450);
+  };
+  if (document.readyState === 'complete') {
+    window.setTimeout(settle, 0);
+  } else {
+    window.addEventListener('load', () => window.setTimeout(settle, 0), { once: true });
+  }
+}
+
+async function shareCurrentResult() {
+  const entry = currentEntry;
+  if (!entry) return;
+
+  const url = buildShareUrl(entry);
+  const title = 'SensLab — hasil aim test';
+  const text = `Skor ${entry.score}/100 di aim test SensLab: ${GAMES[entry.game].name}, sens ${num(entry.sens, 3)} @ ${Math.round(entry.dpi)} DPI. Coba sens ini:`;
+
+  if (isCoarse() && typeof navigator.share === 'function') {
+    try {
+      await navigator.share({ title, text, url });
+      return;
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+    }
+  }
+
+  await copyText(url, 'Link hasil disalin — tempel buat bagikan');
+  els.shareResult.classList.add('copied');
+  window.setTimeout(() => els.shareResult.classList.remove('copied'), 1400);
 }
 
 /* ---------- Canvas drawing ---------- */
@@ -1429,6 +1655,7 @@ function renderCoach(entry) {
 
 function launchSens(game, dpi, sens) {
   if (!GAMES[game] || !Number.isFinite(sens) || sens <= 0) return;
+  clearProActive();
   els.testGame.value = game;
   els.testDpi.value = String(Math.round(dpi));
   els.testSens.value = num(sens, 4);
@@ -1448,10 +1675,13 @@ function launchCoachSens() {
 function copyCoachSens() {
   const coach = coachState;
   if (!coach) return;
-  copyText(`${num(coach.sens, 4)} (${GAMES[coach.game].name} @ ${Math.round(coach.dpi)} DPI)`);
+  copyText(
+    `${num(coach.sens, 4)} (${GAMES[coach.game].name} @ ${Math.round(coach.dpi)} DPI)`,
+    `Sens ${num(coach.sens, 4)} disalin`,
+  );
 }
 
-async function copyText(text) {
+async function copyText(text, message = 'Disalin') {
   try {
     await navigator.clipboard.writeText(text);
   } catch (err) {
@@ -1465,7 +1695,7 @@ async function copyText(text) {
     try { document.execCommand('copy'); } catch (e) { /* ignore */ }
     area.remove();
   }
-  toast(`Sens ${text.split(' ')[0]} disalin`);
+  toast(message);
 }
 
 /* ============================================================
@@ -2172,13 +2402,17 @@ function launchOnlineSens() {
 function copyOnlineSens() {
   const result = onlineResultData;
   if (!result) return;
-  copyText(`${num(result.sens, 4)} (${GAMES[result.game].name} @ ${Math.round(result.dpi)} DPI)`);
+  copyText(
+    `${num(result.sens, 4)} (${GAMES[result.game].name} @ ${Math.round(result.dpi)} DPI)`,
+    `Sens ${num(result.sens, 4)} disalin`,
+  );
 }
 
 function retryWith(factor) {
   const base = parseFloat(els.testSens.value);
   const sens = Number.isFinite(base) && base > 0 ? base : test.sens;
   const next = Number((sens * factor).toFixed(4));
+  clearProActive();
   els.testSens.value = String(next);
   updateTestMeta();
   els.testResults.hidden = true;
@@ -2206,10 +2440,32 @@ function bindEvents() {
 
   els.testGame.addEventListener('change', () => {
     setDot(els.testGameDot, els.testGame.value);
+    clearProActive();
     updateTestMeta();
   });
-  els.testSens.addEventListener('input', updateTestMeta);
-  els.testDpi.addEventListener('input', updateTestMeta);
+  els.testSens.addEventListener('input', () => {
+    clearProActive();
+    updateTestMeta();
+  });
+  els.testDpi.addEventListener('input', () => {
+    clearProActive();
+    updateTestMeta();
+  });
+
+  els.proTabs.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-pro-game]');
+    if (!button) return;
+    const next = button.dataset.proGame;
+    if (!PRO_PRESETS[next] || next === proGame) return;
+    proGame = next;
+    proActiveKey = '';
+    renderProPresets();
+  });
+  els.proBody.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-pro-index]');
+    if (!button) return;
+    useProTarget(Number(button.dataset.proIndex));
+  });
   [els.testSens, els.testDpi].forEach((input) => {
     input.addEventListener('keydown', (event) => {
       if (event.key === 'Enter') {
@@ -2250,6 +2506,7 @@ function bindEvents() {
   els.retryLower.addEventListener('click', () => retryWith(0.9));
   els.retrySame.addEventListener('click', startTest);
   els.retryHigher.addEventListener('click', () => retryWith(1.1));
+  els.shareResult.addEventListener('click', shareCurrentResult);
   els.clearHistory.addEventListener('click', () => {
     if (!loadHistory().length) return;
     if (window.confirm('Hapus semua riwayat uji di browser ini?')) {
@@ -2325,10 +2582,14 @@ function init() {
   renderConverter();
   renderGamesTable();
   renderHistory();
+  renderProPresets();
   updateTestMeta();
   bindEvents();
   resizeArena();
   showOverlay(idleOverlay(), bindIdle);
+
+  const shared = readSharedResult();
+  if (shared) applySharedResult(shared);
 }
 
 init();

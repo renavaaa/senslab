@@ -24,8 +24,10 @@ Lalu buka `http://localhost:8080`.
 - **Profil sens** (ekstrem tinggi → ekstrem rendah) dengan penjelasan singkat dan skala visual.
 - **Aim test** 12 target: FOV 90°, target muncul acak, mengukur akurasi dan waktu per target, memberi skor 0–100.
 - **AI Sens Advisor (lokal)**: setelah beberapa uji, tool memetakan skor terhadap cm/360° dan menyarankan angka sens berikutnya. Butuh minimal 3 titik sens (ideal 5), lengkap dengan grafik, tingkat keyakinan, dan tombol langsung uji rekomendasi.
-- **AI online (opsional, OpenRouter)**: kirim seluruh riwayat uji ke LLM pilihanmu untuk analisis yang lebih kontekstual. Key disimpan di browser, advisor lokal tetap tampil sebagai pembanding/fallback.
+- **AI online (opsional, OpenRouter / Groq / Google Gemini)**: kirim seluruh riwayat uji ke LLM pilihanmu untuk analisis yang lebih kontekstual. Key disimpan di browser, advisor lokal tetap tampil sebagai pembanding/fallback.
 - **Perbandingan iteratif**: tombol ±10% sens dari hasil uji, riwayat 8 skor terbaik, penanda BEST.
+- **Bagikan hasil**: tombol **Bagikan hasil** menyalin link berisi ringkasan uji (atau membuka share sheet di perangkat sentuh). Saat link dibuka, SensLab menampilkan kartu hasil tersebut dengan tombol **Coba sens ini**.
+- **Preset pro**: 18 pemain VALORANT, CS2, dan Apex Legends lengkap dengan DPI, sens, eDPI, dan cm/360°. Tombol **Pakai buat target** mengonversi sens pro ke DPI kamu lalu mengisi pengaturan aim test.
 - **Referensi terbuka**: tabel yaw tiap game dan rentang cm/360° umum.
 - Responsif, dark theme, animasi hemat, dukungan `prefers-reduced-motion`.
 
@@ -112,6 +114,40 @@ Model gratis di OpenRouter dibatasi per menit dan per hari, dan SensLab memanggi
 - Atau klik **Nonaktifkan** dan pakai advisor lokal saja. Key tetap tersimpan.
 
 > Kedua advisor adalah alat bantu, bukan patokan mutlak. Skor aim test dipengaruhi fokus, mouse, dan kondisi tangan — konfirmasi rekomendasi dengan uji ulang.
+
+## Bagikan hasil
+
+Setelah aim test selesai, tombol **Bagikan hasil** membuat link dengan format:
+
+```
+https://renavaaa.github.io/senslab/?game=valorant&dpi=800&sens=0.4&score=86&acc=83&avg=1.42#uji
+```
+
+| Parameter | Arti | Validasi saat link dibuka |
+| --- | --- | --- |
+| `game` | ID game (mis. `valorant`, `cs2`) | harus ada di daftar game |
+| `dpi` | DPI mouse | 100–32000 |
+| `sens` | Sensitivitas in-game | 0.001–10000 |
+| `score` | Skor aim test | 0–100 (di-clamp) |
+| `acc` | Akurasi dalam persen | 0–100 |
+| `avg` | Rata-rata waktu per target (detik) | > 0 dan ≤ 60 |
+
+cm/360° dan eDPI dihitung ulang dari `game`, `sens`, dan `dpi` — tidak diambil dari URL. Hasil yang dibuka lewat link **tidak** disimpan ke riwayat browser; riwayat hanya terisi saat kamu menyelesaikan uji sendiri. Link selalu memakai alamat tempat halaman dibuka (saat online di GitHub Pages: `https://renavaaa.github.io/senslab/`).
+
+## Preset pro
+
+Daftar ada di `PRO_PRESETS` (bagian atas `app.js`): 6 pemain per game untuk VALORANT, CS2, dan Apex Legends. Sumber data: [prosettings.net](https://prosettings.net/lists/valorant/) (daftar VALORANT, CS2, Apex Legends), dicek **23 Desember 2026** dan dicocokkan ulang dengan daftar tiap game (termasuk nama tim).
+
+- Angka yang ditampilkan adalah sens **hipfire**. Multiplier ADS/scope tidak disertakan karena tiap pemain mengaturnya sendiri.
+- Tombol **Pakai buat target** tidak menyalin DPI pro mentah-mentah. Sens pro dikonversi ke DPI yang sedang ada di pengaturan uji (dianggap DPI mouse kamu), dengan cm/360° pro sebagai acuan:
+
+  ```
+  sens_kamu = sens_pro × DPI_pro / DPI_kamu
+  ```
+
+  Hasilnya eDPI dan cm/360° sama dengan pro, jadi feel di aim test (dan di game) setara. Contoh: TenZ 1600 DPI × 0.275 = 440 eDPI; kalau kamu di 800 DPI, target menjadi sens 0.55.
+- Setelah tombol diklik, pengaturan uji terisi game, DPI, dan sens target; tekan **Mulai uji** untuk mencobanya. Tombol berubah jadi **Target aktif** selama nilainya belum diubah manual.
+- Pro sering mengganti sens (TenZ bahkan beberapa kali dalam sebulan). Perlakukan tabel ini sebagai referensi rentang, bukan angka mutlak. Untuk memperbarui data, edit `PRO_PRESETS` dan tanggal "dicek" di `index.html`.
 
 ## Catatan aim test
 

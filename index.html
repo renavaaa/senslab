@@ -134,6 +134,7 @@
       <nav class="nav-links" aria-label="Navigasi utama">
         <a href="#konverter">Konverter</a>
         <a href="#uji">Uji sens</a>
+        <a href="#preset">Preset pro</a>
         <a href="#panduan">Panduan</a>
         <a href="#referensi">Referensi</a>
       </nav>
@@ -355,6 +356,11 @@
       </div>
 
       <div class="test-results card" id="testResults" hidden>
+        <div class="shared-banner" id="sharedBanner" hidden>
+          <span class="shared-tag">HASIL DIBAGIKAN</span>
+          <span>Kamu membuka hasil uji dari link. Tekan <b>Coba sens ini</b> buat ngetes sens yang sama di browser kamu.</span>
+        </div>
+
         <div class="results-top">
           <div>
             <div class="results-kicker">
@@ -379,6 +385,10 @@
           <button class="btn ghost" id="retryLower" type="button">−10% sens</button>
           <button class="btn primary" id="retrySame" type="button">Ulangi</button>
           <button class="btn ghost" id="retryHigher" type="button">+10% sens</button>
+          <button class="btn ghost share-btn" id="shareResult" type="button">
+            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M9.4 1.8 14.6 8l-5.2 6.2V10.7C5.9 10.6 3.2 12 1.4 14.6c.4-4.4 2.7-7 8-7.5V1.8Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+            Bagikan hasil
+          </button>
         </div>
 
         <div class="coach online-coach" id="onlineCoach" hidden>
@@ -618,11 +628,40 @@
       </div>
     </section>
 
+    <!-- PRO PRESETS -->
+    <section class="section" id="preset">
+      <div class="section-head">
+        <div>
+          <span class="section-index">04 — PRESET PRO</span>
+          <h2>Angka pro, buat titik awal.</h2>
+        </div>
+        <p>Sens pro bukan jaminan aim pro. Tapi rentang ini dipakai pemain top di panggung besar — pakai sebagai target uji, lalu sesuaikan dengan tangan dan mousepadmu.</p>
+      </div>
+
+      <div class="card pro-card">
+        <div class="pro-toolbar">
+          <div class="pro-tabs" id="proTabs" role="group" aria-label="Pilih game untuk preset pro"></div>
+          <p class="pro-dpi-note">Target uji dikonversi ke DPI di pengaturan uji kamu (<b id="proUserDpi">800</b> DPI) supaya cm/360°-nya sama dengan pro.</p>
+        </div>
+        <div class="table-scroll">
+          <table class="games-table pro-table">
+            <thead>
+              <tr><th>Pemain</th><th>DPI</th><th>Sens</th><th>eDPI</th><th>cm/360°</th><th>Aksi</th></tr>
+            </thead>
+            <tbody id="proBody"></tbody>
+          </table>
+        </div>
+        <p class="table-note">
+          Sumber: <a id="proSource" href="https://prosettings.net/lists/valorant/" target="_blank" rel="noopener noreferrer">prosettings.net</a> (daftar VALORANT, CS2, dan Apex Legends), dicek 23 Desember 2026. Angka adalah sens hipfire; multiplier ADS/scope tiap pemain bisa berbeda. Pro sering mengganti sens — anggap ini referensi, bukan patokan.
+        </p>
+      </div>
+    </section>
+
     <!-- REFERENCE -->
     <section class="section" id="referensi">
       <div class="section-head">
         <div>
-          <span class="section-index">04 — REFERENSI</span>
+          <span class="section-index">05 — REFERENSI</span>
           <h2>Skala tiap game, terbuka.</h2>
         </div>
         <p>Nilai yaw = derajat putaran kamera per satu count mouse pada sens 1. Rentang cm/360° adalah referensi umum komunitas, bukan patokan mutlak.</p>
@@ -659,6 +698,7 @@
       <div class="footer-links">
         <a href="#konverter">Konverter</a>
         <a href="#uji">Aim test</a>
+        <a href="#preset">Preset pro</a>
         <a href="#panduan">Panduan</a>
         <a href="#referensi">Referensi</a>
       </div>
