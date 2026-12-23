@@ -102,8 +102,19 @@ const els = {
   testDpi: $('#testDpi'),
   testCm: $('#testCm'),
   testEdpi: $('#testEdpi'),
+  modeTabs: $('#modeTabs'),
+  modeDesc: $('#modeDesc'),
+  sensField: $('#sensField'),
+  testMetrics: $('#testMetrics'),
+  abFields: $('#abFields'),
+  abA: $('#abA'),
+  abB: $('#abB'),
+  sessionPanel: $('#sessionPanel'),
+  testHint: $('#testHint'),
+  blindCover: $('#blindCover'),
   startTest: $('#startTest'),
   tester: $('#tester'),
+  abResults: $('#abResults'),
   arenaWrap: $('#arenaWrap'),
   arena: $('#arena'),
   overlay: $('#arenaOverlay'),
@@ -500,6 +511,7 @@ function useProTarget(index) {
   const sens = roundSens(sensForCm(proGame, cm, userDpi));
   if (!Number.isFinite(sens) || sens <= 0) return;
 
+  returnToNormalMode();
   els.testGame.value = proGame;
   setDot(els.testGameDot, proGame);
   els.testDpi.value = String(userDpi);
@@ -523,6 +535,20 @@ function useProTarget(index) {
 /* ============================================================
    Aim test
    ============================================================ */
+
+const TEST_MODES = ['normal', 'blind', 'ab', 'wizard'];
+const MODE_DESCRIPTIONS = {
+  normal: 'Uji biasa. Sens, cm/360°, dan eDPI terlihat seperti biasanya.',
+  blind: 'Angka sens, cm/360°, dan eDPI disembunyikan selama uji berjalan.',
+  ab: 'Dua kandidat diuji bergantian 2 ronde dengan nama acak X dan Y.',
+  wizard: '4 uji singkat. Sens tiap langkah dihitung otomatis, angkanya baru dibuka di akhir.',
+};
+const AB_ROUND_TOTAL = 4;
+const WIZARD_ROUND_TOTAL = 4;
+
+let testMode = 'normal';
+let abSession = null;
+let wizard = null;
 
 const test = {
   running: false,
@@ -575,7 +601,10 @@ function updateTestMeta() {
   const gameId = els.testGame.value;
   const sens = parseFloat(els.testSens.value);
   const dpi = parseFloat(els.testDpi.value);
-  if (Number.isFinite(sens) && sens > 0 && Number.isFinite(dpi) && dpi > 0) {
+  if (isBlindMasked()) {
+    els.testCm.textContent = '••••';
+    els.testEdpi.textContent = '••••';
+  } else if (Number.isFinite(sens) && sens > 0 && Number.isFinite(dpi) && dpi > 0) {
     els.testCm.textContent = num(cm360For(gameId, sens, dpi), 1);
     els.testEdpi.textContent = num(sens * dpi, 0);
   } else {
@@ -583,6 +612,252 @@ function updateTestMeta() {
     els.testEdpi.textContent = '—';
   }
   updateProDpiNote();
+}
+
+/* ---------- Mode uji: state & panel ---------- */
+
+function currentSession() {
+  if (testMode === 'ab') return abSession;
+  if (testMode === 'wizard') return wizard;
+  return null;
+}
+
+function hasActiveSession() {
+  const session = currentSession();
+  return !!(session && session.active);
+}
+
+function isBlindMasked() {
+  return testMode === 'blind' && test.running && !test.finished;
+}
+
+function syncBlindMask() {
+  const masked = isBlindMasked();
+  els.tester.classList.toggle('blind-running', masked);
+  updateTestMeta();
+}
+
+function startButtonLabel() {
+  if (testMode === 'ab') {
+    if (abSession && abSession.done) return 'Sesi A/B selesai';
+    if (abSession && abSession.active) return test.running ? 'Ronde berjalan…' : 'Mulai uji berikutnya';
+    return 'Mulai sesi A/B';
+  }
+  if (testMode === 'wizard') {
+    if (wizard && wizard.done) return 'Sesi cari sens selesai';
+    if (wizard && wizard.active) return test.running ? 'Uji berjalan…' : 'Mulai uji berikutnya';
+    return 'Mulai cari sens';
+  }
+  return 'Mulai uji';
+}
+
+function fillAbDefaults() {
+  const raw = parseFloat(els.testSens.value);
+  const a = roundSens(Number.isFinite(raw) && raw > 0 ? clamp(raw, 0.001, 10000) : 0.4);
+  const up = a * 1.1 <= 10000 ? a * 1.1 : a * 0.9;
+  const b = roundSens(up);
+  els.abA.value = num(a, 4);
+  els.abB.value = num(b, 4);
+}
+
+function updateModeUi() {
+  if (!els.modeTabs) return;
+  const running = test.running;
+  const session = currentSession();
+  const active = !!(session && session.active);
+  const done = !!(session && session.done);
+  const sessionLock = active || done;
+  const hideSens = testMode === 'ab' || testMode === 'wizard';
+
+  els.modeTabs.querySelectorAll('[data-test-mode]').forEach((button) => {
+    button.setAttribute('aria-pressed', String(button.dataset.testMode === testMode));
+    button.disabled = running;
+  });
+  els.modeDesc.textContent = MODE_DESCRIPTIONS[testMode] || MODE_DESCRIPTIONS.normal;
+
+  els.testGame.disabled = running || sessionLock;
+  els.testDpi.disabled = running || sessionLock;
+  els.testSens.disabled = running && !hideSens;
+  els.abA.disabled = running || active || done;
+  els.abB.disabled = running || active || done;
+
+  els.sensField.hidden = hideSens;
+  els.testMetrics.hidden = hideSens;
+  if (els.abFields) els.abFields.hidden = testMode !== 'ab';
+
+  els.startTest.textContent = startButtonLabel();
+  els.startTest.disabled = running || done;
+}
+
+function renderSessionPanel() {
+  if (!els.sessionPanel) return;
+  const session = currentSession();
+  if (!session) {
+    els.sessionPanel.hidden = true;
+    els.sessionPanel.innerHTML = '';
+    return;
+  }
+
+  els.sessionPanel.hidden = false;
+
+  if (testMode === 'ab' && abSession) {
+    const s = abSession;
+    const finished = (s.rounds.X.length + s.rounds.Y.length);
+    const roundNo = Math.min(AB_ROUND_TOTAL, s.index + 1);
+    if (s.active) {
+      const dots = Array.from({ length: AB_ROUND_TOTAL }, (_, i) => {
+        if (i < finished) return '<span class="on"></span>';
+        if (i === finished) return '<span class="current"></span>';
+        return '<span></span>';
+      }).join('');
+      const label = s.order[s.index];
+      const status = s.pendingNext
+        ? `Ronde ${roundNo}/${AB_ROUND_TOTAL} selesai. Lanjut lewat tombol di arena atau "Mulai uji berikutnya".`
+        : `Ronde ${roundNo}/${AB_ROUND_TOTAL} berjalan sebagai Sens ${label}. Sens asli baru diungkap setelah ${AB_ROUND_TOTAL} ronde.`;
+      els.sessionPanel.innerHTML = `<div class="session-head">
+          <span class="session-kicker">Sesi A/B</span>
+          <span class="session-dots" aria-hidden="true">${dots}</span>
+        </div>
+        <h4 class="session-title">Ronde ${roundNo}/${AB_ROUND_TOTAL}</h4>
+        <p class="session-copy">${status}</p>`;
+      return;
+    }
+    els.sessionPanel.innerHTML = `<div class="session-head">
+        <span class="session-kicker">Sesi A/B selesai</span>
+      </div>
+      <p class="session-copy">Perbandingan Sens X dan Y sudah diungkap di bawah arena.</p>
+      <div class="session-actions">
+        <button class="btn primary small" type="button" data-action="ab-view">Lihat perbandingan</button>
+        <button class="btn ghost small" type="button" data-action="ab-repeat">Ulangi</button>
+        <button class="btn ghost small" type="button" data-action="ab-close">Tutup</button>
+      </div>`;
+    return;
+  }
+
+  if (testMode === 'wizard' && wizard) {
+    const w = wizard;
+    const finished = w.entries.length;
+    if (w.active) {
+      const nextNo = Math.min(WIZARD_ROUND_TOTAL, finished + 1);
+      const dots = Array.from({ length: WIZARD_ROUND_TOTAL }, (_, i) => {
+        if (i < finished) return '<span class="on"></span>';
+        if (i === finished) return '<span class="current"></span>';
+        return '<span></span>';
+      }).join('');
+      const last = w.lastEntry
+        ? `<p class="session-last">Uji terakhir: <b>${w.lastEntry.score}/100</b> · ${Math.round(w.lastEntry.acc * 100)}% akurasi</p>`
+        : '';
+      const status = w.pendingNext
+        ? `Uji ${finished}/${WIZARD_ROUND_TOTAL} selesai. Lanjut lewat tombol di arena atau "Mulai uji berikutnya".`
+        : `Uji ${nextNo}/${WIZARD_ROUND_TOTAL} berjalan — angka sens disembunyikan sampai sesi selesai.`;
+      els.sessionPanel.innerHTML = `<div class="session-head">
+          <span class="session-kicker">Cari sens</span>
+          <span class="session-dots" aria-hidden="true">${dots}</span>
+        </div>
+        <h4 class="session-title">Uji ${nextNo}/${WIZARD_ROUND_TOTAL}</h4>
+        <p class="session-copy">${status}</p>
+        ${last}`;
+      return;
+    }
+    const rec = w.rec;
+    if (!rec) {
+      els.sessionPanel.hidden = true;
+      els.sessionPanel.innerHTML = '';
+      return;
+    }
+    const recLabel = rec.mode === 'perfect' ? 'Sens optimal' : 'Sens rekomendasi';
+    els.sessionPanel.innerHTML = `<div class="session-head">
+        <span class="session-kicker">Cari sens selesai</span>
+      </div>
+      <div class="session-rec">
+        <span>${recLabel}</span>
+        <strong>Sens ${num(rec.sens, 4)} @ ${Math.round(w.dpi)} DPI · ${num(rec.cm, 1)} cm/360°</strong>
+      </div>
+      <p class="session-why">${rec.why}</p>
+      <div class="session-actions">
+        <button class="btn primary small" type="button" data-action="wizard-apply">Pakai sens ini</button>
+        <button class="btn ghost small" type="button" data-action="wizard-repeat">Ulangi sesi</button>
+        <button class="btn ghost small" type="button" data-action="wizard-close">Tutup</button>
+      </div>`;
+  }
+}
+
+function abortRunningTest() {
+  const wasRunning = test.running;
+  test.running = false;
+  test.paused = false;
+  test.finished = false;
+  test.target = null;
+  window.cancelAnimationFrame(test.raf);
+  test.raf = 0;
+  if (document.pointerLockElement === els.arena) document.exitPointerLock();
+  if (wasRunning) {
+    updateHud();
+    draw(performance.now());
+  }
+  syncBlindMask();
+}
+
+function resetModeState() {
+  abortRunningTest();
+  abSession = null;
+  wizard = null;
+  els.abResults.hidden = true;
+  els.abResults.innerHTML = '';
+  els.sessionPanel.hidden = true;
+  els.sessionPanel.innerHTML = '';
+  els.testResults.hidden = true;
+  els.sharedBanner.hidden = true;
+  updateHud();
+  syncBlindMask();
+  updateModeUi();
+}
+
+function showIdleForCurrentMode() {
+  showOverlay(idleOverlay(), bindIdle);
+}
+
+function setTestMode(mode) {
+  if (!TEST_MODES.includes(mode) || test.running) return;
+  resetModeState();
+  testMode = mode;
+  if (mode === 'ab') fillAbDefaults();
+  updateTestMeta();
+  updateModeUi();
+  showIdleForCurrentMode();
+}
+
+function returnToNormalMode() {
+  resetModeState();
+  testMode = 'normal';
+  els.retrySame.textContent = 'Ulangi';
+  updateTestMeta();
+  updateModeUi();
+  showIdleForCurrentMode();
+}
+
+function cancelSession() {
+  if (!abSession && !wizard) return;
+  resetModeState();
+  updateTestMeta();
+  updateModeUi();
+  showIdleForCurrentMode();
+  toast('Sesi dibatalkan');
+}
+
+function applySensAndReturnNormal(game, dpi, sens, message) {
+  resetModeState();
+  testMode = 'normal';
+  els.testGame.value = game;
+  setDot(els.testGameDot, game);
+  els.testDpi.value = String(Math.round(dpi));
+  els.testSens.value = num(sens, 4);
+  els.retrySame.textContent = 'Ulangi';
+  updateTestMeta();
+  updateModeUi();
+  showIdleForCurrentMode();
+  els.tester.closest('.section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  toast(message);
 }
 
 function readTestInputs() {
@@ -717,6 +992,19 @@ function finishTest() {
 
   els.hudTime.textContent = `${elapsed.toFixed(1)}s`;
   const saved = saveHistory(entry);
+
+  if (testMode === 'ab' && abSession && abSession.active) {
+    handleAbRoundFinished(entry, saved);
+    return;
+  }
+  if (testMode === 'wizard' && wizard && wizard.active) {
+    handleWizardRoundFinished(entry, saved);
+    return;
+  }
+
+  // Mode biasa dan mode buta: mask dilepas tepat setelah uji selesai.
+  syncBlindMask();
+  updateModeUi();
   showResult(entry, saved.isNewBest);
   draw(performance.now());
   showOverlay(finishedOverlay(entry), bindFinished);
@@ -739,6 +1027,389 @@ function showResult(entry, isNewBest = false, opts = {}) {
   els.resVerdict.textContent = verdictFor(entry);
   renderCoach(entry);
   renderOnlineAdvisor(entry);
+}
+
+/* ============================================================
+   Mode A/B (dua kandidat, nama acak X/Y)
+   ============================================================ */
+
+function summarizeAb(session, label) {
+  const candKey = session.map[label];
+  const list = session.rounds[label] || [];
+  const n = list.length;
+  const sum = (pick) => list.reduce((total, item) => total + pick(item), 0);
+  const scores = list.map((item) => item.score);
+  const avgScore = n ? sum((item) => item.score) / n : 0;
+  const avgAcc = n ? sum((item) => item.acc) / n : 0;
+  const range = n ? Math.max(...scores) - Math.min(...scores) : 0;
+  const cm = n
+    ? sum((item) => item.cm) / n
+    : cm360For(session.game, session.cand[candKey], session.dpi);
+  return {
+    label,
+    candKey,
+    sens: session.cand[candKey],
+    dpi: session.dpi,
+    n,
+    avgScore,
+    avgAcc,
+    range,
+    cm,
+  };
+}
+
+function compareAb(a, b) {
+  if (Math.abs(a.avgScore - b.avgScore) > 1e-9) return a.avgScore > b.avgScore ? 1 : -1;
+  if (Math.abs(a.avgAcc - b.avgAcc) > 1e-9) return a.avgAcc > b.avgAcc ? 1 : -1;
+  if (Math.abs(a.range - b.range) > 1e-9) return a.range < b.range ? 1 : -1;
+  return 0;
+}
+
+function renderAbResults() {
+  const session = abSession;
+  if (!session || !session.done) {
+    els.abResults.hidden = true;
+    els.abResults.innerHTML = '';
+    return;
+  }
+
+  const x = summarizeAb(session, 'X');
+  const y = summarizeAb(session, 'Y');
+  const cmp = compareAb(x, y);
+  const winner = cmp > 0 ? 'X' : cmp < 0 ? 'Y' : '';
+  const orderText = session.order.map((label, index) => `R${index + 1} ${label}`).join(' → ');
+  const originX = `Kandidat ${session.map.X} (${num(session.cand[session.map.X], 4)})`;
+  const originY = `Kandidat ${session.map.Y} (${num(session.cand[session.map.Y], 4)})`;
+  const winText = winner
+    ? `Sens ${winner} unggul — pakai sebagai titik awal, lalu konfirmasi dengan uji ulang.`
+    : 'Hasilnya seri persis — pilih yang paling nyaman atau ulangi sesi.';
+
+  const row = (stat) => {
+    const isWin = winner === stat.label;
+    const chipClass = stat.label === 'X' ? 'x' : 'y';
+    return `<tr class="${isWin ? 'winner' : ''}">
+      <td>
+        <span class="ab-label"><span class="ab-chip ${chipClass}">${stat.label}</span>Sens ${stat.label}${isWin ? '<span class="ab-badge">TERBAIK</span>' : ''}</span>
+        <span class="ab-origin">Kandidat ${stat.candKey} · ${num(stat.sens, 4)} @ ${Math.round(stat.dpi)} DPI</span>
+      </td>
+      <td class="mono">${num(stat.avgScore, 1)}</td>
+      <td class="mono">${Math.round(stat.avgAcc * 100)}%</td>
+      <td class="mono">${num(stat.range, 1)}<span class="ab-range">poin skor</span></td>
+      <td class="mono">${num(stat.cm, 1)}</td>
+    </tr>`;
+  };
+  const applyBtn = (stat) => {
+    const isWin = winner === stat.label;
+    return `<button class="btn ${isWin ? 'primary' : 'ghost'} small" type="button" data-action="ab-apply" data-ab-label="${stat.label}">Pakai Sens ${stat.label}</button>`;
+  };
+
+  els.abResults.innerHTML = `<div class="ab-head">
+      <div>
+        <span class="section-index">HASIL A/B · ${AB_ROUND_TOTAL} RONDE</span>
+        <h3>Sens X vs Sens Y</h3>
+      </div>
+      <span class="ab-sub">Urutan: ${orderText}</span>
+    </div>
+    <p class="ab-lead">Sens asli sudah diungkap: <b>Sens X = ${originX}</b> dan <b>Sens Y = ${originY}</b> @ ${Math.round(session.dpi)} DPI. ${winText}</p>
+    <div class="table-scroll">
+      <table class="ab-table">
+        <thead>
+          <tr><th>Sens</th><th>Rata-rata skor</th><th>Akurasi</th><th>Konsistensi</th><th>cm/360°</th></tr>
+        </thead>
+        <tbody>${row(x)}${row(y)}</tbody>
+      </table>
+    </div>
+    <div class="ab-actions">
+      ${applyBtn(x)}${applyBtn(y)}
+      <button class="btn ghost small" type="button" data-action="ab-repeat">Ulangi sesi A/B</button>
+      <button class="btn ghost small" type="button" data-action="ab-close">Tutup</button>
+    </div>
+    <p class="ab-note">Sampel kecil: 2 ronde × 12 target per sens. Anggap hasil ini petunjuk, bukan vonis — ulangi sesi atau uji ulang sebelum memakainya jadi sens harian.</p>`;
+  els.abResults.hidden = false;
+}
+
+function startAbSession() {
+  if (test.running) return;
+  const a = roundSens(parseFloat(els.abA.value));
+  const b = roundSens(parseFloat(els.abB.value));
+  if (!Number.isFinite(a) || !Number.isFinite(b) || a <= 0 || b <= 0) {
+    toast('Isi kandidat A dan B dengan angka lebih dari 0.');
+    (Number.isFinite(a) && a > 0 ? els.abB : els.abA).focus();
+    return;
+  }
+  if (a < 0.001 || a > 10000 || b < 0.001 || b > 10000) {
+    toast('Kandidat harus di antara 0,001 dan 10.000.');
+    (a < 0.001 || a > 10000 ? els.abA : els.abB).focus();
+    return;
+  }
+  if (a === b) {
+    toast('Kandidat A dan B harus berbeda.');
+    els.abB.focus();
+    return;
+  }
+
+  els.abA.value = num(a, 4);
+  els.abB.value = num(b, 4);
+  clearProActive();
+  const game = GAMES[els.testGame.value] ? els.testGame.value : 'valorant';
+  const dpi = userTestDpi();
+  els.testGame.value = game;
+  els.testDpi.value = String(dpi);
+  setDot(els.testGameDot, game);
+
+  const map = Math.random() < 0.5 ? { X: 'A', Y: 'B' } : { X: 'B', Y: 'A' };
+  abSession = {
+    active: true,
+    done: false,
+    pendingNext: false,
+    game,
+    dpi,
+    cand: { A: a, B: b },
+    map,
+    order: ['X', 'Y', 'X', 'Y'],
+    index: 0,
+    rounds: { X: [], Y: [] },
+    lastEntry: null,
+    newBest: false,
+  };
+  els.testResults.hidden = true;
+  els.abResults.hidden = true;
+  els.abResults.innerHTML = '';
+  updateModeUi();
+  renderSessionPanel();
+  startAbRound();
+}
+
+function startAbRound() {
+  const session = abSession;
+  if (!session || !session.active) return;
+  const label = session.order[session.index];
+  const sens = session.cand[session.map[label]];
+  els.testGame.value = session.game;
+  els.testDpi.value = String(session.dpi);
+  els.testSens.value = num(sens, 4);
+  setDot(els.testGameDot, session.game);
+  updateTestMeta();
+  beginTestRound();
+}
+
+function nextAbRound() {
+  const session = abSession;
+  if (!session || !session.active || test.running || !session.pendingNext) return;
+  session.index += 1;
+  session.pendingNext = false;
+  startAbRound();
+}
+
+function handleAbRoundFinished(entry, saved) {
+  const session = abSession;
+  if (!session || !session.active) return;
+  const label = session.order[session.index];
+  session.rounds[label].push(entry);
+  session.lastEntry = entry;
+  session.newBest = session.newBest || saved.isNewBest;
+
+  if (session.index < session.order.length - 1) {
+    session.pendingNext = true;
+    draw(performance.now());
+    updateModeUi();
+    renderSessionPanel();
+    showOverlay(abRoundOverlay(session, entry), bindAbRoundOverlay);
+    return;
+  }
+  finishAbSession();
+}
+
+function finishAbSession() {
+  const session = abSession;
+  if (!session) return;
+  session.active = false;
+  session.done = true;
+  session.pendingNext = false;
+  draw(performance.now());
+  showResult(session.lastEntry, session.newBest);
+  renderAbResults();
+  renderSessionPanel();
+  updateModeUi();
+  showOverlay(abDoneOverlay(), bindAbDone);
+  window.requestAnimationFrame(() => {
+    els.abResults.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+}
+
+function applyAbChoice(label) {
+  const session = abSession;
+  if (!session || !session.done || !session.cand) return;
+  const candKey = session.map[label];
+  const sens = session.cand[candKey];
+  if (!Number.isFinite(sens)) return;
+  applySensAndReturnNormal(
+    session.game,
+    session.dpi,
+    sens,
+    `Sens ${label} dipakai: ${num(sens, 4)} @ ${Math.round(session.dpi)} DPI`,
+  );
+}
+
+function repeatAbSession() {
+  if (test.running || !abSession || !abSession.done) return;
+  startAbSession();
+}
+
+function closeAbSession() {
+  if (test.running || !abSession) return;
+  resetModeState();
+  testMode = 'ab';
+  updateTestMeta();
+  updateModeUi();
+  showIdleForCurrentMode();
+}
+
+/* ============================================================
+   Mode Cari Sens (wizard 4 uji)
+   ============================================================ */
+
+function startWizardSession() {
+  if (test.running) return;
+  const game = GAMES[els.testGame.value] ? els.testGame.value : 'valorant';
+  const dpi = userTestDpi();
+  const [low, high] = GAMES[game].cmRange;
+  const cm0 = (low + high) / 2;
+  const sens0 = roundSens(sensForCm(game, cm0, dpi));
+  if (!Number.isFinite(sens0) || sens0 <= 0) {
+    toast('Gagal menghitung sens awal. Periksa game dan DPI.');
+    return;
+  }
+
+  clearProActive();
+  els.testGame.value = game;
+  els.testDpi.value = String(dpi);
+  setDot(els.testGameDot, game);
+
+  wizard = {
+    active: true,
+    done: false,
+    pendingNext: false,
+    game,
+    dpi,
+    entries: [],
+    total: WIZARD_ROUND_TOTAL,
+    nextSens: sens0,
+    nextCm: cm0,
+    lastEntry: null,
+    rec: null,
+    newBest: false,
+  };
+  els.testResults.hidden = true;
+  els.abResults.hidden = true;
+  updateModeUi();
+  renderSessionPanel();
+  startWizardRound();
+}
+
+function startWizardRound() {
+  const state = wizard;
+  if (!state || !state.active) return;
+  els.testGame.value = state.game;
+  els.testDpi.value = String(state.dpi);
+  els.testSens.value = num(state.nextSens, 4);
+  setDot(els.testGameDot, state.game);
+  updateTestMeta();
+  beginTestRound();
+}
+
+function nextWizardTarget(state, lastEntry) {
+  const coach = computeCoach(lastEntry, state.entries);
+  let cm = coach && Number.isFinite(coach.cm) && coach.cm > 0 ? clamp(coach.cm, 8, 90) : state.nextCm;
+  if (!Number.isFinite(cm) || cm <= 0) cm = state.nextCm;
+
+  const tested = state.entries.map((item) => item.cm).filter((value) => Number.isFinite(value));
+  const near = (value) => tested.some((point) => Math.abs(point - value) < 0.2);
+
+  if (near(cm)) {
+    const best = state.entries.reduce((top, item) => (item.score > top.score ? item : top), state.entries[0]);
+    const preferSlower = best.acc < 0.72 ? true : best.avg > 1.25 ? false : best.cm < 33;
+    const directions = preferSlower ? [1, -1] : [-1, 1];
+    outer: for (const step of [0.08, 0.16, 0.24, 0.36]) {
+      for (const dir of directions) {
+        const candidate = clamp(cm * (1 + dir * step), 8, 90);
+        if (!near(candidate)) {
+          cm = candidate;
+          break outer;
+        }
+      }
+    }
+  }
+
+  return { cm, sens: roundSens(sensForCm(state.game, cm, state.dpi)) };
+}
+
+function handleWizardRoundFinished(entry, saved) {
+  const state = wizard;
+  if (!state || !state.active) return;
+  state.entries.push(entry);
+  state.lastEntry = entry;
+  state.newBest = state.newBest || saved.isNewBest;
+
+  if (entry.score >= 100 || state.entries.length >= state.total) {
+    finishWizardSession();
+    return;
+  }
+
+  const next = nextWizardTarget(state, entry);
+  state.nextSens = next.sens;
+  state.nextCm = next.cm;
+  state.pendingNext = true;
+  draw(performance.now());
+  updateModeUi();
+  renderSessionPanel();
+  showOverlay(wizardRoundOverlay(state, entry), bindWizardRoundOverlay);
+}
+
+function nextWizardRound() {
+  const state = wizard;
+  if (!state || !state.active || test.running || !state.pendingNext) return;
+  state.pendingNext = false;
+  startWizardRound();
+}
+
+function finishWizardSession() {
+  const state = wizard;
+  if (!state) return;
+  state.rec = computeCoach(state.lastEntry, state.entries);
+  state.active = false;
+  state.done = true;
+  state.pendingNext = false;
+  draw(performance.now());
+  showResult(state.lastEntry, state.newBest);
+  renderSessionPanel();
+  updateModeUi();
+  if (state.rec) showOverlay(wizardDoneOverlay(state), bindWizardDone);
+}
+
+function applyWizardChoice() {
+  const state = wizard;
+  if (!state || !state.done || !state.rec || !Number.isFinite(state.rec.sens)) return;
+  applySensAndReturnNormal(
+    state.game,
+    state.dpi,
+    state.rec.sens,
+    `Sens rekomendasi dipakai: ${num(state.rec.sens, 4)} @ ${Math.round(state.dpi)} DPI`,
+  );
+}
+
+function repeatWizardSession() {
+  if (test.running || !wizard || !wizard.done) return;
+  startWizardSession();
+}
+
+function closeWizardSession() {
+  if (test.running || !wizard) return;
+  resetModeState();
+  testMode = 'wizard';
+  updateTestMeta();
+  updateModeUi();
+  showIdleForCurrentMode();
 }
 
 /* ---------- Shareable result links ---------- */
@@ -1007,17 +1678,51 @@ function idleOverlay() {
       <a class="btn primary" href="#konverter">Buka konverter</a>
     </div>`;
   }
+  const startLabel = startButtonLabel();
+  if (testMode === 'blind') {
+    return `<div class="overlay-card">
+      <div class="overlay-kicker"><span class="live-dot"></span> MODE BUTA</div>
+      <h3>Uji tanpa lihat angkanya.</h3>
+      <p>Sens, cm/360°, dan eDPI disembunyikan selama 12 target. Setelah selesai, semua angka muncul lagi di kartu hasil.</p>
+      <div class="overlay-facts"><span>12 target</span><span>Angka disamarkan</span><span>FOV 90°</span></div>
+      <button class="btn primary" id="ovStart" type="button">${startLabel}</button>
+      <p class="overlay-hint">Tekan <kbd>Esc</kbd> untuk jeda</p>
+    </div>`;
+  }
+  if (testMode === 'ab') {
+    return `<div class="overlay-card">
+      <div class="overlay-kicker"><span class="live-dot"></span> SESI A/B</div>
+      <h3>Dua sens, empat ronde.</h3>
+      <p>Kandidat A dan B diacak menjadi Sens X dan Y. Tiap sens diuji 2 ronde; angka aslinya baru diungkap di akhir.</p>
+      <div class="overlay-facts"><span>4 ronde</span><span>12 target/ronde</span><span>X ↔ Y acak</span></div>
+      <button class="btn primary" id="ovStart" type="button">${startLabel}</button>
+      <p class="overlay-hint">Tekan <kbd>Esc</kbd> untuk jeda</p>
+    </div>`;
+  }
+  if (testMode === 'wizard') {
+    return `<div class="overlay-card">
+      <div class="overlay-kicker"><span class="live-dot"></span> CARI SENS</div>
+      <h3>Empat uji, satu rekomendasi.</h3>
+      <p>Mulai dari titik tengah rentang aman game, lalu 3 uji berikutnya mengikuti saran advisor. Angka sens baru dibuka di akhir.</p>
+      <div class="overlay-facts"><span>4 uji</span><span>12 target/uji</span><span>Saran otomatis</span></div>
+      <button class="btn primary" id="ovStart" type="button">${startLabel}</button>
+      <p class="overlay-hint">Tekan <kbd>Esc</kbd> untuk jeda</p>
+    </div>`;
+  }
   return `<div class="overlay-card">
     <div class="overlay-kicker"><span class="live-dot"></span> AIM TEST</div>
     <h3>Siap cari sens yang pas?</h3>
     <p>Klik 12 target secepat dan seakurat mungkin. Sens dari pengaturan di panel dipakai apa adanya.</p>
     <div class="overlay-facts"><span>12 target</span><span>FOV 90°</span><span>Raw input</span></div>
-    <button class="btn primary" id="ovStart" type="button">Mulai uji</button>
+    <button class="btn primary" id="ovStart" type="button">${startLabel}</button>
     <p class="overlay-hint">Tekan <kbd>Esc</kbd> untuk jeda</p>
   </div>`;
 }
 
 function pausedOverlay() {
+  const cancel = hasActiveSession()
+    ? '<button class="btn ghost" id="ovCancelSession" type="button">Batalkan sesi</button>'
+    : '';
   return `<div class="overlay-card">
     <div class="overlay-kicker">JEDA</div>
     <h3>Timer berhenti.</h3>
@@ -1025,18 +1730,22 @@ function pausedOverlay() {
     <div class="overlay-actions">
       <button class="btn primary" id="ovResume" type="button">Lanjutkan</button>
       <button class="btn ghost" id="ovRestart" type="button">Ulangi</button>
+      ${cancel}
     </div>
   </div>`;
 }
 
 function lockFailOverlay() {
+  const cancel = hasActiveSession()
+    ? '<button class="btn ghost" id="ovCancelSession" type="button">Batalkan sesi</button>'
+    : '<button class="btn ghost" id="ovCancel" type="button">Batal</button>';
   return `<div class="overlay-card">
     <div class="overlay-kicker">POINTER LOCK</div>
     <h3>Browser menahan kursor.</h3>
     <p>Klik "Coba lagi" dan izinkan kontrol kursor. Jika tetap gagal, coba Chrome, Edge, atau Firefox terbaru.</p>
     <div class="overlay-actions">
       <button class="btn primary" id="ovResume" type="button">Coba lagi</button>
-      <button class="btn ghost" id="ovCancel" type="button">Batal</button>
+      ${cancel}
     </div>
   </div>`;
 }
@@ -1060,9 +1769,73 @@ function finishedOverlay(entry) {
   </div>`;
 }
 
+function abRoundOverlay(session, entry) {
+  const roundNo = session.index + 1;
+  const label = session.order[session.index];
+  return `<div class="overlay-card">
+    <div class="overlay-kicker">RONDE ${roundNo}/${AB_ROUND_TOTAL} · SENS ${label} SELESAI</div>
+    <div class="overlay-score">${entry.score}<span>/100</span></div>
+    <p>${Math.round(entry.acc * 100)}% akurasi. Sens asli tetap disembunyikan sampai sesi selesai.</p>
+    <div class="overlay-actions">
+      <button class="btn primary" id="ovNext" type="button">Lanjut ke ronde ${roundNo + 1}/${AB_ROUND_TOTAL}</button>
+      <button class="btn ghost" id="ovCancelSession" type="button">Batalkan sesi</button>
+    </div>
+  </div>`;
+}
+
+function abDoneOverlay() {
+  return `<div class="overlay-card">
+    <div class="overlay-kicker">SESI SELESAI</div>
+    <h3>${AB_ROUND_TOTAL} ronde selesai.</h3>
+    <p>Perbandingan Sens X dan Y sudah terbuka di bawah arena. Sens asli kini bisa kamu lihat.</p>
+    <div class="overlay-actions">
+      <button class="btn primary" id="ovDetail" type="button">Lihat perbandingan</button>
+    </div>
+  </div>`;
+}
+
+function wizardRoundOverlay(state, entry) {
+  const done = state.entries.length;
+  const total = state.total;
+  return `<div class="overlay-card">
+    <div class="overlay-kicker">CARI SENS · UJI ${done}/${total} SELESAI</div>
+    <div class="overlay-score">${entry.score}<span>/100</span></div>
+    <p>${Math.round(entry.acc * 100)}% akurasi. Lanjut ke uji berikutnya — angka sens tetap disembunyikan.</p>
+    <div class="overlay-actions">
+      <button class="btn primary" id="ovNext" type="button">Lanjut ke uji ${done + 1}/${total}</button>
+      <button class="btn ghost" id="ovCancelSession" type="button">Batalkan sesi</button>
+    </div>
+  </div>`;
+}
+
+function wizardDoneOverlay(state) {
+  const perfect = !!(state.rec && state.rec.mode === 'perfect');
+  return `<div class="overlay-card">
+    <div class="overlay-kicker">SESI SELESAI · ${state.entries.length} UJI</div>
+    <h3>${perfect ? 'Skor sempurna ditemukan.' : 'Rekomendasi sudah siap.'}</h3>
+    <p>${perfect
+    ? 'Sens dengan skor 100/100 ada di panel pengaturan. Pakai, atau ulangi sesi kalau mau memastikan.'
+    : 'Sens rekomendasi dan alasannya ada di panel pengaturan. Rincian hasil dan advisor ada di bawah arena.'}</p>
+    <div class="overlay-actions">
+      <button class="btn primary" id="ovRec" type="button">Lihat rekomendasi</button>
+      <button class="btn ghost" id="ovDetail" type="button">Lihat rincian</button>
+    </div>
+  </div>`;
+}
+
 function bindIdle() {
   const start = document.getElementById('ovStart');
   if (start) start.addEventListener('click', startTest);
+}
+
+function bindCancel(event) {
+  const cancel = document.getElementById(event === 'lock' ? 'ovCancel' : 'ovCancelSession')
+    || document.getElementById(event === 'lock' ? 'ovCancelSession' : 'ovCancel');
+  if (!cancel) return;
+  cancel.addEventListener('click', () => {
+    if (hasActiveSession()) cancelSession();
+    else stopTestToIdle();
+  });
 }
 
 function bindPaused() {
@@ -1070,13 +1843,13 @@ function bindPaused() {
   if (resume) resume.addEventListener('click', resumeTest);
   const restart = document.getElementById('ovRestart');
   if (restart) restart.addEventListener('click', startTest);
+  bindCancel('session');
 }
 
 function bindLockFail() {
   const resume = document.getElementById('ovResume');
   if (resume) resume.addEventListener('click', resumeTest);
-  const cancel = document.getElementById('ovCancel');
-  if (cancel) cancel.addEventListener('click', stopTestToIdle);
+  bindCancel('lock');
 }
 
 function bindFinished() {
@@ -1088,6 +1861,38 @@ function bindFinished() {
   if (again) again.addEventListener('click', startTest);
 }
 
+function bindAbRoundOverlay() {
+  const next = document.getElementById('ovNext');
+  if (next) next.addEventListener('click', nextAbRound);
+  const cancel = document.getElementById('ovCancelSession');
+  if (cancel) cancel.addEventListener('click', cancelSession);
+}
+
+function bindAbDone() {
+  const detail = document.getElementById('ovDetail');
+  if (detail) detail.addEventListener('click', () => {
+    els.abResults.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+}
+
+function bindWizardRoundOverlay() {
+  const next = document.getElementById('ovNext');
+  if (next) next.addEventListener('click', nextWizardRound);
+  const cancel = document.getElementById('ovCancelSession');
+  if (cancel) cancel.addEventListener('click', cancelSession);
+}
+
+function bindWizardDone() {
+  const rec = document.getElementById('ovRec');
+  if (rec) rec.addEventListener('click', () => {
+    els.tester.closest('.section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  const detail = document.getElementById('ovDetail');
+  if (detail) detail.addEventListener('click', () => {
+    els.testResults.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+}
+
 function stopTestToIdle() {
   test.running = false;
   test.paused = false;
@@ -1097,6 +1902,8 @@ function stopTestToIdle() {
   test.raf = 0;
   if (document.pointerLockElement === els.arena) document.exitPointerLock();
   updateHud();
+  syncBlindMask();
+  updateModeUi();
   draw(performance.now());
   showOverlay(idleOverlay(), bindIdle);
 }
@@ -1113,6 +1920,42 @@ function startTest() {
     return;
   }
 
+  if (testMode === 'ab') {
+    if (abSession && abSession.active) {
+      if (test.running) {
+        // "Ulangi" saat jeda: mulai ulang ronde yang sama tanpa mencatat hasil.
+        abortRunningTest();
+        startAbRound();
+      } else if (abSession.pendingNext) {
+        nextAbRound();
+      }
+      return;
+    }
+    if (abSession && abSession.done) return;
+    startAbSession();
+    return;
+  }
+
+  if (testMode === 'wizard') {
+    if (wizard && wizard.active) {
+      if (test.running) {
+        abortRunningTest();
+        startWizardRound();
+      } else if (wizard.pendingNext) {
+        nextWizardRound();
+      }
+      return;
+    }
+    if (wizard && wizard.done) return;
+    startWizardSession();
+    return;
+  }
+
+  beginTestRound();
+  syncBlindMask();
+}
+
+function beginTestRound() {
   readTestInputs();
 
   test.running = true;
@@ -1135,8 +1978,12 @@ function startTest() {
   test.lastMissAt = 0;
 
   els.testResults.hidden = true;
+  els.sharedBanner.hidden = true;
   els.hudTime.textContent = '0.0s';
   updateHud();
+  syncBlindMask();
+  updateModeUi();
+  renderSessionPanel();
   hideOverlay();
   canvasLock();
   spawnTarget();
@@ -1345,8 +2192,8 @@ function fitQuadratic(points) {
   return { a, b, c, r2 };
 }
 
-function computeCoach(entry) {
-  let history = loadHistory();
+function computeCoach(entry, pool) {
+  let history = Array.isArray(pool) ? pool.slice() : loadHistory();
   if (!history.some((item) => item.ts === entry.ts)) history = history.concat(entry);
 
   const usable = history
@@ -1656,6 +2503,7 @@ function renderCoach(entry) {
 function launchSens(game, dpi, sens) {
   if (!GAMES[game] || !Number.isFinite(sens) || sens <= 0) return;
   clearProActive();
+  returnToNormalMode();
   els.testGame.value = game;
   els.testDpi.value = String(Math.round(dpi));
   els.testSens.value = num(sens, 4);
@@ -2413,6 +3261,7 @@ function retryWith(factor) {
   const sens = Number.isFinite(base) && base > 0 ? base : test.sens;
   const next = Number((sens * factor).toFixed(4));
   clearProActive();
+  returnToNormalMode();
   els.testSens.value = String(next);
   updateTestMeta();
   els.testResults.hidden = true;
@@ -2423,6 +3272,27 @@ function retryWith(factor) {
 /* ============================================================
    Events + init
    ============================================================ */
+
+function handleSessionAction(event) {
+  const button = event.target.closest('[data-action]');
+  if (!button || button.disabled) return;
+  const action = button.dataset.action;
+  if (action === 'ab-view') {
+    els.abResults.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } else if (action === 'ab-repeat') {
+    repeatAbSession();
+  } else if (action === 'ab-close') {
+    closeAbSession();
+  } else if (action === 'ab-apply') {
+    applyAbChoice(button.dataset.abLabel);
+  } else if (action === 'wizard-apply') {
+    applyWizardChoice();
+  } else if (action === 'wizard-repeat') {
+    repeatWizardSession();
+  } else if (action === 'wizard-close') {
+    closeWizardSession();
+  }
+}
 
 function bindEvents() {
   els.convFrom.addEventListener('change', () => {
@@ -2451,6 +3321,18 @@ function bindEvents() {
     clearProActive();
     updateTestMeta();
   });
+
+  if (els.modeTabs) {
+    els.modeTabs.addEventListener('click', (event) => {
+      const button = event.target.closest('[data-test-mode]');
+      if (!button || button.disabled) return;
+      const mode = button.dataset.testMode;
+      if (!TEST_MODES.includes(mode) || mode === testMode) return;
+      setTestMode(mode);
+    });
+  }
+  if (els.sessionPanel) els.sessionPanel.addEventListener('click', handleSessionAction);
+  if (els.abResults) els.abResults.addEventListener('click', handleSessionAction);
 
   els.proTabs.addEventListener('click', (event) => {
     const button = event.target.closest('[data-pro-game]');
@@ -2584,6 +3466,7 @@ function init() {
   renderHistory();
   renderProPresets();
   updateTestMeta();
+  updateModeUi();
   bindEvents();
   resizeArena();
   showOverlay(idleOverlay(), bindIdle);

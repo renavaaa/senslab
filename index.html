@@ -313,12 +313,22 @@
           <span class="section-index">02 — AIM TEST</span>
           <h2>Uji, jangan cuma nebak.</h2>
         </div>
-        <p>Klik 12 target secepat dan seakurat mungkin. Coba beberapa nilai sens, bandingkan skornya, lalu pilih yang paling konsisten.</p>
+        <p>Klik 12 target secepat dan seakurat mungkin. Pilih mode di panel: <b>Biasa</b>, <b>Buta</b>, <b>A/B</b>, atau <b>Cari sens</b> yang memandu beberapa uji sampai keluar rekomendasi.</p>
       </div>
 
       <div class="tester card" id="tester">
         <aside class="test-setup">
-          <h3>Pengaturan uji</h3>
+          <div class="setup-head">
+            <h3>Pengaturan uji</h3>
+            <div class="mode-tabs" id="modeTabs" role="group" aria-label="Mode aim test">
+              <button class="mode-tab" type="button" data-test-mode="normal" aria-pressed="true">Biasa</button>
+              <button class="mode-tab" type="button" data-test-mode="blind" aria-pressed="false">Buta</button>
+              <button class="mode-tab" type="button" data-test-mode="ab" aria-pressed="false">A/B</button>
+              <button class="mode-tab" type="button" data-test-mode="wizard" aria-pressed="false">Cari sens</button>
+            </div>
+          </div>
+          <p class="mode-desc" id="modeDesc">Uji biasa. Sens, cm/360°, dan eDPI terlihat seperti biasanya.</p>
+
           <div class="field">
             <label for="testGame">Game</label>
             <div class="select-wrap">
@@ -327,21 +337,38 @@
             </div>
           </div>
           <div class="field">
-            <label for="testSens">Sensitivitas in-game</label>
-            <input id="testSens" type="number" inputmode="decimal" min="0.001" max="10000" step="0.001" value="0.4" />
-          </div>
-          <div class="field">
             <label for="testDpi">DPI mouse</label>
             <input id="testDpi" type="number" inputmode="numeric" min="100" max="32000" step="50" value="800" />
           </div>
 
-          <div class="mini-metrics">
+          <div class="field" id="sensField">
+            <label for="testSens">Sensitivitas in-game</label>
+            <div class="blind-wrap">
+              <input id="testSens" type="number" inputmode="decimal" min="0.001" max="10000" step="0.001" value="0.4" />
+              <span class="blind-cover" id="blindCover" aria-hidden="true">••••</span>
+            </div>
+          </div>
+
+          <div class="ab-fields" id="abFields" hidden>
+            <div class="field">
+              <label for="abA">Kandidat A</label>
+              <input id="abA" type="number" inputmode="decimal" min="0.001" max="10000" step="0.001" value="0.4" />
+            </div>
+            <div class="field">
+              <label for="abB">Kandidat B</label>
+              <input id="abB" type="number" inputmode="decimal" min="0.001" max="10000" step="0.001" value="0.44" />
+            </div>
+          </div>
+
+          <div class="mini-metrics" id="testMetrics">
             <div><span>cm / 360°</span><b id="testCm">40.8</b></div>
             <div><span>eDPI</span><b id="testEdpi">320</b></div>
           </div>
 
+          <div class="session-panel" id="sessionPanel" hidden></div>
+
           <button class="btn primary wide" id="startTest" type="button">Mulai uji</button>
-          <p class="hint">12 target · FOV 90° · raw input. Tekan <kbd>Esc</kbd> untuk jeda.</p>
+          <p class="hint" id="testHint">12 target · FOV 90° · raw input. Tekan <kbd>Esc</kbd> untuk jeda.</p>
         </aside>
 
         <div class="arena-wrap" id="arenaWrap">
@@ -354,6 +381,8 @@
           </div>
         </div>
       </div>
+
+      <div class="ab-card card" id="abResults" hidden></div>
 
       <div class="test-results card" id="testResults" hidden>
         <div class="shared-banner" id="sharedBanner" hidden>
@@ -601,6 +630,15 @@
           <h3>Satu sens untuk semua game</h3>
           <p>Begitu menemukan cm/360° favorit, konversikan ke game lain dan pertahankan. Aim jadi lebih mudah dilatih karena feel-nya konsisten.</p>
         </article>
+      </div>
+
+      <div class="guide-callout">
+        <div>
+          <span class="section-index">BARU DI AIM TEST</span>
+          <h3>Bias bikin ragu? Uji tanpa lihat angkanya.</h3>
+          <p>Panel Aim Test sekarang punya mode <b>Buta</b> (angka sens disembunyikan selama uji), <b>A/B</b> (dua kandidat diuji bergantian sebagai Sens X dan Y), dan <b>Cari sens</b> (4 uji terpandu yang berakhir dengan rekomendasi).</p>
+        </div>
+        <a class="btn ghost" href="#uji">Buka mode uji</a>
       </div>
 
       <div class="faq">

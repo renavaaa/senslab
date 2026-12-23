@@ -22,7 +22,7 @@ Lalu buka `http://localhost:8080`.
 - **Konverter sensitivitas** antar 10 game FPS dengan perhitungan jarak putaran 360° (cm/360°), bukan sekadar perbandingan angka.
 - **eDPI, cm/360°, inch/360°, counts/360°** untuk profil sens yang sedang diisi.
 - **Profil sens** (ekstrem tinggi → ekstrem rendah) dengan penjelasan singkat dan skala visual.
-- **Aim test** 12 target: FOV 90°, target muncul acak, mengukur akurasi dan waktu per target, memberi skor 0–100.
+- **Aim test** 12 target: FOV 90°, target muncul acak, mengukur akurasi dan waktu per target, memberi skor 0–100. Panel pengaturan punya 4 mode: **Biasa**, **Buta**, **A/B**, dan **Cari sens**.
 - **AI Sens Advisor (lokal)**: setelah beberapa uji, tool memetakan skor terhadap cm/360° dan menyarankan angka sens berikutnya. Butuh minimal 3 titik sens (ideal 5), lengkap dengan grafik, tingkat keyakinan, dan tombol langsung uji rekomendasi.
 - **AI online (opsional, OpenRouter / Groq / Google Gemini)**: kirim seluruh riwayat uji ke LLM pilihanmu untuk analisis yang lebih kontekstual. Key disimpan di browser, advisor lokal tetap tampil sebagai pembanding/fallback.
 - **Perbandingan iteratif**: tombol ±10% sens dari hasil uji, riwayat 8 skor terbaik, penanda BEST.
@@ -114,6 +114,41 @@ Model gratis di OpenRouter dibatasi per menit dan per hari, dan SensLab memanggi
 - Atau klik **Nonaktifkan** dan pakai advisor lokal saja. Key tetap tersimpan.
 
 > Kedua advisor adalah alat bantu, bukan patokan mutlak. Skor aim test dipengaruhi fokus, mouse, dan kondisi tangan — konfirmasi rekomendasi dengan uji ulang.
+
+## Mode uji: Buta, A/B, dan Cari sens
+
+Ketiga mode ada di panel **Pengaturan uji** dan memakai arena, riwayat, serta advisor yang sama. Mode **Biasa** tetap jadi default.
+
+### Buta
+
+Sens, cm/360°, dan eDPI di panel disamarkan (`••••`) selama 12 target berjalan. Setelah uji selesai, mask dilepas otomatis dan kartu hasil menampilkan angka seperti biasa. Riwayat, advisor, dan link share tidak berubah.
+
+### A/B
+
+1. Isi **Kandidat A** dan **Kandidat B** (default: sens sekarang dan +10%); keduanya harus berbeda.
+2. Saat mulai, kandidat dipetakan acak ke **Sens X** dan **Sens Y**. Urutan ronde: X → Y → X → Y (2 ronde per sens, masing-masing 12 target).
+3. Selama sesi, angka sens aktif tidak ditampilkan di panel maupun overlay; tiap ronde selesai hanya muncul skor dan akurasi.
+4. Setelah 4 ronde, muncul kartu **Hasil A/B**: rata-rata skor, akurasi, konsistensi (rentang skor), cm/360°, pemenang (skor → akurasi → rentang terkecil; seri persis tanpa badge), serta pemetaan X/Y ke kandidat asli.
+5. Tombol **Pakai Sens X/Y** mengembalikan panel ke mode Biasa dengan sens terpilih. Tersedia juga **Ulangi sesi A/B** dan **Tutup**.
+
+Keempat ronde tercatat di riwayat. Sampelnya kecil (2 ronde per sens), jadi anggap hasilnya petunjuk.
+
+### Cari sens
+
+Wizard 4 uji otomatis:
+
+1. Titik awal = tengah rentang aman cm/360° game (mis. VALORANT 32,5 cm).
+2. Uji 2 dan 3 memakai saran advisor lokal dari data sesi itu saja (1 lalu 2 titik).
+3. Uji 4 memakai kandidat dari 3 titik. Jika saran advisor jatuh dalam 0,2 cm dari titik yang sudah diuji, target digeser ±8% (lalu 16%/24%) mengikuti akurasi dan waktu titik terbaik.
+4. Skor 100 menghentikan sesi lebih awal. Selain itu sesi selesai setelah 4 uji.
+
+Angka sens tiap langkah tidak ditampilkan selama sesi. Di akhir, panel menampilkan **Sens rekomendasi**, cm/360°, alasan singkat, dan tombol **Pakai sens ini** (kembali ke mode Biasa), **Ulangi sesi**, serta **Tutup**. Semua uji masuk riwayat dan kartu hasil/advisor tampil seperti biasa.
+
+### Penguncian & pembatalan
+
+- Saat ronde/uji berjalan: tab mode, Game, DPI, dan field kandidat dikunci. Setelah sesi selesai, Game & DPI tetap terkunci sampai sesi ditutup, diterapkan, atau kamu pindah mode.
+- Overlay jeda dan gagal pointer lock punya tombol **Batalkan sesi** saat sesi aktif. Uji yang sudah selesai tetap tersimpan di riwayat; ringkasan sesi tidak dibuat.
+- Mengklik preset pro, tombol dari advisor, atau tombol ±10% akan membatalkan sesi dan kembali ke mode Biasa.
 
 ## Bagikan hasil
 
