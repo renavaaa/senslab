@@ -56,6 +56,10 @@ sens target  = sens asal × (yaw asal / yaw target)   // DPI sama
 | Marvel Rivals | 0.0175 |
 | The Finals | 0.001 |
 | Destiny 2 | 0.0066 |
+| Halo Infinite | 0.0225 |
+| ARC Raiders | 0.00136101 |
+| Roblox | 0.401785714286 |
+| Rust | 0.1125 |
 
 Konversi mengasumsikan **hipfire**, FOV default, dan multiplier ADS 1.0. Game bisa mengubah skala setelah update — verifikasi dengan memutar 360° di game.
 
