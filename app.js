@@ -17,6 +17,8 @@ const GAMES = {
   destiny2: { name: 'Destiny 2', yaw: 0.0066, color: '#5fd0ff', cmRange: [20, 35] },
   haloinfinite: { name: 'Halo Infinite', yaw: 0.0225, color: '#5a9fff', cmRange: [25, 45] },
   arcraiders: { name: 'ARC Raiders', yaw: 0.00136101, color: '#a85aff', cmRange: [20, 60] },
+  roblox: { name: 'Roblox', yaw: 0.401785714286, color: '#ff6b6b', cmRange: [10, 50] },
+  rust: { name: 'Rust', yaw: 0.1125, color: '#ffa623', cmRange: [20, 40] },
 };
 
 const STORE_KEY = 'senslab.history.v1';
