@@ -15,6 +15,8 @@ const GAMES = {
   marvelrivals: { name: 'Marvel Rivals', yaw: 0.0175, color: '#ffd166', cmRange: [22, 38] },
   thefinals: { name: 'The Finals', yaw: 0.001, color: '#ff7a59', cmRange: [25, 45] },
   destiny2: { name: 'Destiny 2', yaw: 0.0066, color: '#5fd0ff', cmRange: [20, 35] },
+  haloinfinite: { name: 'Halo Infinite', yaw: 0.0225, color: '#5a9fff', cmRange: [25, 45] },
+  arcraiders: { name: 'ARC Raiders', yaw: 0.00136101, color: '#a85aff', cmRange: [20, 60] },
 };
 
 const STORE_KEY = 'senslab.history.v1';
