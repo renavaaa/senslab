@@ -3,10 +3,109 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SensLab — Konverter & Pencari Sensitivitas FPS</title>
-  <meta name="description" content="Konversi sensitivitas antar game FPS, hitung eDPI dan cm/360, lalu uji sens terbaikmu langsung di browser. Gratis, tanpa login." />
+  <title>SensLab — Konverter Sensitivitas FPS &amp; Aim Test Gratis</title>
+  <meta name="description" content="Konversi sensitivitas antar 10 game FPS, hitung eDPI & cm/360°, lalu uji sens terbaikmu dengan aim test di browser. Gratis, tanpa login, ada AI advisor." />
+  <meta name="robots" content="index, follow" />
   <meta name="theme-color" content="#07090f" />
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='14' fill='%2307090f' stroke='%2335e0ff' stroke-width='2'/><circle cx='16' cy='16' r='6' fill='none' stroke='%23b6ff3d' stroke-width='2'/><path d='M16 2v8M16 22v8M2 16h8M22 16h8' stroke='%2335e0ff' stroke-width='2'/></svg>" />
+  <link rel="canonical" href="https://renavaaa.github.io/senslab/" />
+
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="SensLab" />
+  <meta property="og:locale" content="id_ID" />
+  <meta property="og:url" content="https://renavaaa.github.io/senslab/" />
+  <meta property="og:title" content="SensLab — Konverter Sensitivitas FPS &amp; Aim Test Gratis" />
+  <meta property="og:description" content="Konversi sensitivitas antar 10 game FPS, hitung eDPI &amp; cm/360°, lalu uji sens terbaikmu dengan aim test di browser. Gratis, tanpa login." />
+  <meta property="og:image" content="https://renavaaa.github.io/senslab/og-image.jpg" />
+  <meta property="og:image:type" content="image/jpeg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="SensLab — Temukan sens FPS yang paling pas buat aim kamu." />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="SensLab — Konverter Sensitivitas FPS &amp; Aim Test Gratis" />
+  <meta name="twitter:description" content="Konversi sensitivitas antar 10 game FPS, hitung eDPI &amp; cm/360°, lalu uji sens terbaikmu dengan aim test di browser. Gratis, tanpa login." />
+  <meta name="twitter:image" content="https://renavaaa.github.io/senslab/og-image.jpg" />
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": "https://renavaaa.github.io/senslab/#website",
+        "url": "https://renavaaa.github.io/senslab/",
+        "name": "SensLab",
+        "inLanguage": "id-ID"
+      },
+      {
+        "@type": "WebApplication",
+        "name": "SensLab",
+        "url": "https://renavaaa.github.io/senslab/",
+        "image": "https://renavaaa.github.io/senslab/og-image.jpg",
+        "description": "Konversi sensitivitas antar 10 game FPS, hitung eDPI & cm/360°, lalu uji sens terbaikmu dengan aim test di browser. Gratis, tanpa login, ada AI advisor.",
+        "applicationCategory": "UtilitiesApplication",
+        "operatingSystem": "Any (browser)",
+        "browserRequirements": "Browser desktop modern; aim test memerlukan Pointer Lock.",
+        "inLanguage": "id-ID",
+        "isAccessibleForFree": true,
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "IDR"
+        }
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Kenapa eDPI tidak bisa dibandingkan antar game?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Karena tiap game punya skala input berbeda (yaw). eDPI hanya bermakna di dalam game yang sama. Untuk membandingkan antar game, gunakan cm/360° — jarak fisik mouse untuk satu putaran penuh."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Apakah sens pro harus ditiru?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Boleh jadi referensi, bukan target. Sens pro terbentuk dari bertahun-tahun kebiasaan, ukuran mousepad, dan gaya aim. Mulai dari rentang nyaman, lalu sesuaikan dengan tanganmu sendiri."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Berapa DPI mouse yang ideal?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yang penting sensornya tidak dipaksa di luar batas natural. 400, 800, dan 1600 DPI semuanya dipakai pro. Pilih DPI yang nyaman di desktop, lalu sesuaikan sens in-game agar cm/360°-nya pas."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Kenapa hasil konversi terasa sedikit berbeda di game?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "FOV, skala ADS, mouse acceleration, dan perbedaan engine bisa mengubah feel. Konversi 360° adalah titik awal yang akurat untuk hipfire — selalu verifikasi dengan berputar 360° di game."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Apakah aim test di browser ini akurat?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Test ini memakai konversi sudut yang sama dengan in-game dan meminta raw input, jadi bagus untuk membandingkan sens secara relatif. Tetapi ada faktor browser dan sistem operasi, jadi gunakan hasilnya sebagai panduan, bukan angka mutlak."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />

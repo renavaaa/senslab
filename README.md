@@ -1,4 +1,4 @@
-# SensLab — alat konversi sensitivitas FPS.
+# SensLab
 
 Web tool untuk **mencari sensitivitas game FPS kompetitif**: konversi sens antar game, hitung eDPI & cm/360°, dan uji sens langsung di browser lewat aim test 12 target.
 
@@ -61,11 +61,20 @@ Konversi mengasumsikan **hipfire**, FOV default, dan multiplier ADS 1.0. Game bi
 
 ```
 senslab/
-├─ index.html   # markup & konten
-├─ styles.css   # tema, layout, komponen
-├─ app.js       # konverter, kalkulator, aim test, advisor lokal + OpenRouter
+├─ index.html            # markup, konten, meta SEO/OG, JSON-LD
+├─ styles.css            # tema, layout, komponen
+├─ app.js                # konverter, kalkulator, aim test, advisor lokal + online
+├─ favicon.svg           # ikon situs (vektor)
+├─ favicon-32.png        # ikon situs 32px (fallback)
+├─ favicon.ico           # ikon situs untuk browser lama
+├─ apple-touch-icon.png  # ikon 180px untuk iOS/home screen
+├─ og-image.jpg          # gambar preview 1200×630 untuk media sosial
+├─ robots.txt            # aturan crawler
+├─ sitemap.xml           # peta situs untuk mesin pencari
 └─ README.md
 ```
+
+URL kanonis (`<link rel="canonical">`, `og:url`, `og:image`, `sitemap.xml`) mengarah ke `https://renavaaa.github.io/senslab/`. Kalau nanti pindah domain, ganti URL itu di `index.html` dan `sitemap.xml`.
 
 ## AI Sens Advisor
 
