@@ -2021,6 +2021,92 @@ kbd {
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
 /* ============================================================
+   Motion (scroll reveal, hasil uji, micro-interaction)
+   ============================================================ */
+
+.reveal {
+  opacity: 0;
+  translate: 0 18px;
+  transition:
+    opacity 0.6s cubic-bezier(0.2, 0.7, 0.2, 1),
+    translate 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+.reveal.is-visible { opacity: 1; translate: 0 0; }
+
+.result-enter { animation: resultEnter 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+@keyframes resultEnter {
+  from { opacity: 0; transform: translateY(10px) scale(0.995); }
+  to { opacity: 1; transform: none; }
+}
+
+.value-flash { animation: valueFlash 0.4s ease-out; }
+@keyframes valueFlash {
+  0% { color: #ffffff; text-shadow: 0 0 26px rgba(53, 224, 255, 0.8); }
+  100% { text-shadow: 0 0 28px rgba(53, 224, 255, 0.35); }
+}
+
+/* Tab mode & preset pro: garis bawah aktif yang tumbuh */
+.mode-tab,
+.pro-tab { position: relative; }
+.mode-tab::after,
+.pro-tab::after {
+  content: "";
+  position: absolute;
+  left: 22%;
+  right: 22%;
+  bottom: 3px;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #35e0ff, #b6ff3d);
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform 0.26s cubic-bezier(0.2, 0.8, 0.2, 1);
+  pointer-events: none;
+}
+.mode-tab[aria-pressed="true"]::after,
+.pro-tab[aria-pressed="true"]::after { transform: scaleX(1); }
+
+/* Tombol: feedback tekan */
+.btn:active { transform: translateY(1px) scale(0.985); }
+.btn.primary:active { transform: translateY(1px) scale(0.985); }
+
+/* Baris riwayat & panduan */
+.history tbody tr { transition: background 0.2s ease; }
+.history tbody tr:not(.best):hover td { background: rgba(255, 255, 255, 0.035); }
+.guide-card { transition: border-color 0.25s ease, background 0.25s ease, transform 0.25s ease; }
+
+@media (hover: hover) and (pointer: fine) {
+  .card { transition: transform 0.28s cubic-bezier(0.2, 0.7, 0.2, 1), border-color 0.28s ease, box-shadow 0.28s ease; }
+  .card:not(.tester):not(.table-card):hover {
+    transform: translateY(-3px);
+    border-color: rgba(53, 224, 255, 0.28);
+    box-shadow: var(--shadow), 0 0 0 1px rgba(53, 224, 255, 0.08), 0 24px 60px -34px rgba(53, 224, 255, 0.45);
+  }
+  .guide-card:hover {
+    transform: translateY(-2px);
+    border-color: rgba(53, 224, 255, 0.26);
+    background: rgba(53, 224, 255, 0.045);
+  }
+  .mode-tab:hover::after,
+  .pro-tab:hover::after { transform: scaleX(0.45); }
+  .mode-tab[aria-pressed="true"]:hover::after,
+  .pro-tab[aria-pressed="true"]:hover::after { transform: scaleX(1); }
+}
+
+/* Grafik AI Lokal: garis skor tergambar, area/titik/garis avg fade-in */
+.chart-line {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: chartDraw 0.95s cubic-bezier(0.3, 0.7, 0.2, 1) forwards;
+}
+.chart-area { opacity: 0; animation: chartFade 0.55s ease-out 0.4s forwards; }
+.chart-dots { opacity: 0; animation: chartFade 0.5s ease-out 0.55s forwards; }
+.chart-fade { opacity: 0; animation: chartFade 0.5s ease-out 0.45s forwards; }
+@keyframes chartDraw { to { stroke-dashoffset: 0; } }
+@keyframes chartFade { to { opacity: 1; } }
+
+/* ============================================================
    Responsive
    ============================================================ */
 

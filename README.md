@@ -97,6 +97,18 @@ Ada dua lapis analisis yang tampil setelah uji selesai: **AI online** di atas da
 
 Tingkat keyakinan: **tinggi** bila ≥5 titik, kurva cocok (R² ≥ 0.55), dan rekomendasi di dalam rentang uji; **sedang** bila ≥4 titik atau puncak kurva terdeteksi; **rendah** bila data masih <3 atau semua uji memakai sens sama. `predictedAvg` dibatasi 0,15–8 detik dan tidak tersedia pada mode `perfect`/`need-data`. Entri riwayat lama tanpa `avg` valid diabaikan untuk model avg.
 
+### Transisi & animasi
+
+Paket gerak "sedang" yang tidak mengganggu aim test:
+
+- **Scroll reveal** — judul section, kartu, kartu panduan, hero, dan footer muncul dengan fade + geser naik dan stagger ringan saat masuk layar (IntersectionObserver; tanpa JS konten tetap tampil).
+- **Hasil uji** — skor, akurasi, waktu, cm/360°, dan eDPI dihitung naik (count-up); kartu hasil dan hasil A/B masuk dengan animasi lembut.
+- **Converter** — angka output bertween halus dan berkilat singkat saat berubah; tombol swap/copy tetap memakai nilai target.
+- **Micro-interaction** — kartu terangkat tipis saat hover (hanya perangkat dengan hover presisi), baris riwayat disorot, tab mode dan preset pro punya garis bawah yang tumbuh, tombol punya feedback tekan.
+- **Grafik AI Lokal** — garis skor tergambar dari kiri ke kanan; area, titik data, dan garis avg amber muncul dengan fade.
+
+Semua animasi dimatikan atau dipersingkat lewat `@media (prefers-reduced-motion: reduce)`, dan reveal tidak dijalankan saat preferensi itu aktif.
+
 ### AI online (opsional)
 
 1. Klik **Hubungkan AI online**, pilih provider, lalu tempel API key dari [OpenRouter](https://openrouter.ai/keys), [Groq](https://console.groq.com/keys), atau [Google AI Studio](https://aistudio.google.com/apikey). Pilih model atau gunakan model bawaan, lalu klik **Simpan & aktifkan**.

@@ -224,6 +224,61 @@ function escapeHtml(value) {
   }[ch]));
 }
 
+function prefersReducedMotion() {
+  return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+}
+
+const numberAnims = new WeakMap();
+
+// Tween angka di elemen (count-up / perubahan nilai converter). Nilai target selalu
+// disimpan di dataset.numText supaya swap/copy tidak membaca angka yang masih berjalan.
+function setNumberText(el, value, format, duration = 220) {
+  if (!el) return;
+  const pending = numberAnims.get(el);
+  if (pending) {
+    cancelAnimationFrame(pending);
+    numberAnims.delete(el);
+  }
+  if (!Number.isFinite(value)) {
+    el.textContent = '—';
+    delete el.dataset.numText;
+    delete el.dataset.numPrev;
+    return;
+  }
+  const text = format(value);
+  const shown = Number(String(el.textContent).replace(/,/g, ''));
+  const prev = Number.isFinite(shown) ? shown : (Number.isFinite(Number(el.dataset.numPrev)) ? Number(el.dataset.numPrev) : 0);
+  el.dataset.numText = text;
+  if (!Number.isFinite(prev) || prefersReducedMotion() || Math.abs(value - prev) < 1e-9) {
+    el.textContent = text;
+    el.dataset.numPrev = String(value);
+    return;
+  }
+  const start = performance.now();
+  const tick = (now) => {
+    const t = Math.min(1, (now - start) / duration);
+    const eased = 1 - Math.pow(1 - t, 3);
+    el.textContent = t >= 1 ? text : format(prev + (value - prev) * eased);
+    if (t < 1) {
+      numberAnims.set(el, requestAnimationFrame(tick));
+    } else {
+      numberAnims.delete(el);
+      el.dataset.numPrev = String(value);
+    }
+  };
+  numberAnims.set(el, requestAnimationFrame(tick));
+  el.classList.remove('value-flash');
+  void el.offsetWidth;
+  el.classList.add('value-flash');
+}
+
+function replayClass(el, className) {
+  if (!el) return;
+  el.classList.remove(className);
+  void el.offsetWidth;
+  el.classList.add(className);
+}
+
 function cm360For(gameId, sens, dpi) {
   const g = GAMES[gameId];
   if (!g || !Number.isFinite(sens) || !Number.isFinite(dpi) || sens <= 0 || dpi <= 0) return NaN;
@@ -331,7 +386,7 @@ function renderConverter() {
   if (!Number.isFinite(dpi) || dpi <= 0) dpi = 0;
 
   const out = sens > 0 ? sens * from.yaw / to.yaw : NaN;
-  els.convResult.textContent = num(out, 5);
+  setNumberText(els.convResult, out, (v) => num(v, 5), 200);
   els.convNote.textContent = dpi > 0
     ? `Nilai ini dipakai di ${to.name} dengan DPI ${Math.round(dpi)}.`
     : `Masukkan DPI untuk melihat cm/360° dan eDPI.`;
@@ -339,11 +394,11 @@ function renderConverter() {
   if (sens > 0 && dpi > 0) {
     const cm = cm360For(fromId, sens, dpi);
     const counts = counts360For(fromId, sens);
-    els.mEdpi.textContent = num(sens * dpi, 0);
-    els.mCm.textContent = num(cm, 1);
-    els.mIn.textContent = num(cm / 2.54, 1);
-    els.mCounts.textContent = Math.round(counts).toLocaleString('en-US');
-    els.scaleCm.textContent = num(cm, 1);
+    setNumberText(els.mEdpi, sens * dpi, (v) => num(v, 0), 200);
+    setNumberText(els.mCm, cm, (v) => num(v, 1), 200);
+    setNumberText(els.mIn, cm / 2.54, (v) => num(v, 1), 200);
+    setNumberText(els.mCounts, counts, (v) => Math.round(v).toLocaleString('en-US'), 200);
+    setNumberText(els.scaleCm, cm, (v) => num(v, 1), 200);
 
     const p = profileFor(cm);
     els.profileLabel.textContent = p.label;
@@ -353,11 +408,11 @@ function renderConverter() {
     els.scaleMarker.style.background = p.color;
     els.scaleMarker.style.boxShadow = `0 0 16px ${p.color}`;
   } else {
-    els.mEdpi.textContent = '—';
-    els.mCm.textContent = '—';
-    els.mIn.textContent = '—';
-    els.mCounts.textContent = '—';
-    els.scaleCm.textContent = '—';
+    setNumberText(els.mEdpi, NaN);
+    setNumberText(els.mCm, NaN);
+    setNumberText(els.mIn, NaN);
+    setNumberText(els.mCounts, NaN);
+    setNumberText(els.scaleCm, NaN);
     const p = profileFor(NaN);
     els.profileLabel.textContent = p.label;
     els.profileLabel.style.color = p.color;
@@ -366,7 +421,7 @@ function renderConverter() {
 }
 
 function swapSides() {
-  const resultText = els.convResult.textContent;
+  const resultText = els.convResult.dataset.numText || els.convResult.textContent;
   if (!resultText || resultText === '—') {
     toast('Masukkan angka sensitivitas yang valid dulu.');
     return;
@@ -382,7 +437,7 @@ function swapSides() {
 }
 
 async function copyResult() {
-  const text = els.convResult.textContent;
+  const text = els.convResult.dataset.numText || els.convResult.textContent;
   if (!text || text === '—') return;
   try {
     await navigator.clipboard.writeText(text);
@@ -1043,12 +1098,13 @@ function showResult(entry, isNewBest = false, opts = {}) {
   els.newBestBadge.hidden = shared || !isNewBest;
   els.retrySame.textContent = shared ? 'Coba sens ini' : 'Ulangi';
   els.resTitle.textContent = `${GAMES[entry.game].name} · sens ${num(entry.sens, 3)} @ ${Math.round(entry.dpi)} DPI`;
-  els.resScore.textContent = entry.score;
-  els.resAcc.textContent = `${Math.round(entry.acc * 100)}%`;
-  els.resTime.textContent = `${num(entry.avg, 2)}s`;
-  els.resCm.textContent = num(entry.cm, 1);
-  els.resEdpi.textContent = num(entry.edpi, 0);
+  setNumberText(els.resScore, entry.score, (v) => String(Math.round(v)), 550);
+  setNumberText(els.resAcc, entry.acc * 100, (v) => `${Math.round(v)}%`, 550);
+  setNumberText(els.resTime, entry.avg, (v) => `${num(v, 2)}s`, 550);
+  setNumberText(els.resCm, entry.cm, (v) => num(v, 1), 550);
+  setNumberText(els.resEdpi, entry.edpi, (v) => num(v, 0), 550);
   els.resVerdict.textContent = verdictFor(entry);
+  replayClass(els.testResults, 'result-enter');
   renderCoach(entry);
   renderOnlineAdvisor(entry);
 }
@@ -1150,6 +1206,7 @@ function renderAbResults() {
     </div>
     <p class="ab-note">Sampel kecil: 2 ronde × 12 target per sens. Anggap hasil ini petunjuk, bukan vonis — ulangi sesi atau uji ulang sebelum memakainya jadi sens harian.</p>`;
   els.abResults.hidden = false;
+  replayClass(els.abResults, 'result-enter');
 }
 
 function startAbSession() {
@@ -2545,8 +2602,8 @@ function buildCoachChart(coach) {
       const y = clampY(fit.a * x * x + fit.b * x + fit.c);
       curvePoints.push(`${sx(Math.exp(x)).toFixed(1)},${sy(y).toFixed(1)}`);
     }
-    curve = `<path d="M${curvePoints.join(' L')}" fill="none" stroke="rgba(53,224,255,.55)" stroke-width="2"/>`;
-    area = `<path d="M${curvePoints.join(' L')} L${sx(Math.exp(xHi)).toFixed(1)},${(H - pad.b).toFixed(1)} L${sx(Math.exp(xLo)).toFixed(1)},${(H - pad.b).toFixed(1)} Z" fill="url(#coachArea)"/>`;
+    curve = `<path class="chart-line" pathLength="1" d="M${curvePoints.join(' L')}" fill="none" stroke="rgba(53,224,255,.55)" stroke-width="2"/>`;
+    area = `<path class="chart-area" d="M${curvePoints.join(' L')} L${sx(Math.exp(xHi)).toFixed(1)},${(H - pad.b).toFixed(1)} L${sx(Math.exp(xLo)).toFixed(1)},${(H - pad.b).toFixed(1)} Z" fill="url(#coachArea)"/>`;
   }
 
   const dots = recent.map((item) => {
@@ -2586,7 +2643,7 @@ function buildCoachChart(coach) {
         const cm = Math.exp(xLo + (xHi - xLo) * (i / 60));
         avgPoints.push(`${sx(cm).toFixed(1)},${ay(clampAvg(avgModel.evalAt(cm))).toFixed(1)}`);
       }
-      const avgCurve = `<path d="M${avgPoints.join(' L')}" fill="none" stroke="rgba(255,209,102,.7)" stroke-width="1.6" stroke-dasharray="4 4"/>`;
+      const avgCurve = `<path class="chart-fade" d="M${avgPoints.join(' L')}" fill="none" stroke="rgba(255,209,102,.7)" stroke-width="1.6" stroke-dasharray="4 4"/>`;
       const avgDots = recent
         .filter((item) => Number.isFinite(item.avg) && item.avg > 0)
         .map((item) => `<circle cx="${sx(item.cm).toFixed(1)}" cy="${ay(clampAvg(item.avg)).toFixed(1)}" r="2.4" fill="#ffd166" stroke="#0a0f18" stroke-width="1"><title>avg ${num(item.avg, 2)}s · ${num(item.sens, 3)}</title></circle>`)
@@ -2594,14 +2651,14 @@ function buildCoachChart(coach) {
       const avgAxis = [aLo, (aLo + aHi) / 2, aHi]
         .map((value) => `<text x="${W - pad.r + 6}" y="${(ay(value) + 3).toFixed(1)}" text-anchor="start" fill="#a8905a" font-size="7.5" font-family="monospace">${num(value, 2)}s</text>`)
         .join('');
-      avgLayer = avgCurve + avgDots + avgAxis;
+      avgLayer = `${avgCurve}<g class="chart-dots">${avgDots}</g><g class="chart-fade">${avgAxis}</g>`;
     }
   }
 
   const recX = sx(recCm).toFixed(1);
   const marker = predicted != null
-    ? `<path d="M${recX},${sy(clampY(predicted)).toFixed(1)} l5,-7 l-5,-7 l-5,7 z" fill="#35e0ff"/>`
-    : `<path d="M${recX},${pad.t + 9} l4,-6 l-4,-6 l-4,6 z" fill="#35e0ff"/>`;
+    ? `<path class="chart-fade" d="M${recX},${sy(clampY(predicted)).toFixed(1)} l5,-7 l-5,-7 l-5,7 z" fill="#35e0ff"/>`
+    : `<path class="chart-fade" d="M${recX},${pad.t + 9} l4,-6 l-4,-6 l-4,6 z" fill="#35e0ff"/>`;
 
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Grafik skor dan waktu rata-rata terhadap cm per 360 derajat, dengan rekomendasi sens dari AI">
     <defs>
@@ -2616,7 +2673,7 @@ function buildCoachChart(coach) {
     ${avgLayer}
     <line x1="${recX}" x2="${recX}" y1="${pad.t}" y2="${H - pad.b}" stroke="rgba(53,224,255,.5)" stroke-width="1" stroke-dasharray="3 4"/>
     ${marker}
-    ${dots}
+    <g class="chart-dots">${dots}</g>
     <text x="${pad.l}" y="${H - 8}" fill="#5f6b80" font-size="8" font-family="monospace">${num(minTestCm, 0)} cm</text>
     <text x="${W - pad.r}" y="${H - 8}" text-anchor="end" fill="#5f6b80" font-size="8" font-family="monospace">${num(maxTestCm, 0)} cm</text>
     <text x="${(pad.l + W - pad.r) / 2}" y="${H - 8}" text-anchor="middle" fill="#4b5568" font-size="7.5" font-family="monospace">cm / 360°</text>
@@ -3636,6 +3693,31 @@ function bindEvents() {
   });
 }
 
+function initReveal() {
+  if (prefersReducedMotion() || !('IntersectionObserver' in window)) return;
+  const groups = [];
+  document.querySelectorAll('.hero-copy, .hero-visual, .footer-inner').forEach((el) => groups.push([el]));
+  document.querySelectorAll('.section').forEach((section) => {
+    const items = [...section.querySelectorAll(':scope > .section-head, :scope > .card, :scope > .guide-grid > .guide-card')]
+      .filter((el) => el.id !== 'testResults' && el.id !== 'abResults' && el.id !== 'tester');
+    if (items.length) groups.push(items);
+  });
+  const targets = [];
+  groups.forEach((items) => items.forEach((el, index) => {
+    el.classList.add('reveal');
+    el.style.setProperty('--reveal-delay', `${Math.min(index, 4) * 60}ms`);
+    targets.push(el);
+  }));
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (!entry.isIntersecting) return;
+      entry.target.classList.add('is-visible');
+      observer.unobserve(entry.target);
+    });
+  }, { threshold: 0.08, rootMargin: '0px 0px -6% 0px' });
+  targets.forEach((el) => observer.observe(el));
+}
+
 function init() {
   fillGameSelects();
   setDot(els.convFromDot, els.convFrom.value);
@@ -3651,6 +3733,7 @@ function init() {
   updateTestMeta();
   updateModeUi();
   bindEvents();
+  initReveal();
   resizeArena();
   showOverlay(idleOverlay(), bindIdle);
 
