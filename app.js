@@ -426,8 +426,9 @@ function renderGamesTable() {
    Pro presets
    ============================================================ */
 
-// Sumber: prosettings.net (daftar VALORANT, CS2, Apex Legends), dicek 23 Desember 2026.
+// Sumber: prosettings.net (daftar VALORANT, CS2, Apex Legends) dan aimbench.com (daftar Rust), dicek 24 Desember 2026.
 // dpi + sens = sens hipfire; multiplier ADS/scope tidak disertakan.
+// Rust: daftar AimBench berisi streamer/kreator (belum ada pro esports KBM yang terdata).
 const PRO_PRESETS = {
   valorant: [
     { player: 'TenZ', team: 'T1', dpi: 1600, sens: 0.275 },
@@ -453,13 +454,28 @@ const PRO_PRESETS = {
     { player: 'sweet', team: 'NRG', dpi: 1600, sens: 0.65 },
     { player: 'Monsoon', team: 'Sentinels', dpi: 800, sens: 0.8 },
   ],
+  rust: [
+    { player: 'Posty', team: 'Streamer', dpi: 400, sens: 0.55 },
+    { player: 'hJune', team: 'Streamer · YouTuber', dpi: 400, sens: 0.6 },
+    { player: 'Trausi', team: 'Streamer · YouTuber', dpi: 1600, sens: 0.19 },
+    { player: 'Frost', team: 'Streamer · YouTuber', dpi: 800, sens: 0.37 },
+    { player: 'Blooprint', team: 'Streamer · YouTuber', dpi: 400, sens: 0.4 },
+    { player: 'Welyn', team: 'Streamer · YouTuber', dpi: 1800, sens: 0.3 },
+  ],
 };
 
-const PRO_GAME_ORDER = ['valorant', 'cs2', 'apex'];
+const PRO_GAME_ORDER = ['valorant', 'cs2', 'apex', 'rust'];
 const PRO_SOURCES = {
   valorant: 'https://prosettings.net/lists/valorant/',
   cs2: 'https://prosettings.net/lists/cs2/',
   apex: 'https://prosettings.net/lists/apex-legends/',
+  rust: 'https://aimbench.com/games/rust',
+};
+const PRO_SOURCE_NAMES = {
+  valorant: 'prosettings.net',
+  cs2: 'prosettings.net',
+  apex: 'prosettings.net',
+  rust: 'AimBench',
 };
 let proGame = 'valorant';
 let proActiveKey = '';
@@ -469,7 +485,10 @@ function renderProTabs() {
     const active = gameId === proGame;
     return `<button class="pro-tab" type="button" aria-pressed="${active}" data-pro-game="${gameId}">${GAMES[gameId].name}</button>`;
   }).join('');
-  if (els.proSource) els.proSource.href = PRO_SOURCES[proGame];
+  if (els.proSource) {
+    els.proSource.href = PRO_SOURCES[proGame];
+    els.proSource.textContent = PRO_SOURCE_NAMES[proGame];
+  }
 }
 
 function renderProPresets() {

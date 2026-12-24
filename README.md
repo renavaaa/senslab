@@ -27,7 +27,7 @@ Lalu buka `http://localhost:8080`.
 - **AI online (opsional, OpenRouter / Groq / Google Gemini)**: kirim seluruh riwayat uji ke LLM pilihanmu untuk analisis yang lebih kontekstual. Key disimpan di browser, advisor lokal tetap tampil sebagai pembanding/fallback.
 - **Perbandingan iteratif**: tombol ±10% sens dari hasil uji, riwayat 8 skor terbaik, penanda BEST.
 - **Bagikan hasil**: tombol **Bagikan hasil** menyalin link berisi ringkasan uji (atau membuka share sheet di perangkat sentuh). Saat link dibuka, SensLab menampilkan kartu hasil tersebut dengan tombol **Coba sens ini**.
-- **Preset pro**: 18 pemain VALORANT, CS2, dan Apex Legends lengkap dengan DPI, sens, eDPI, dan cm/360°. Tombol **Pakai buat target** mengonversi sens pro ke DPI kamu lalu mengisi pengaturan aim test.
+- **Preset pro**: 24 pemain VALORANT, CS2, Apex Legends, dan Rust (streamer/kreator) lengkap dengan DPI, sens, eDPI, dan cm/360°. Tombol **Pakai buat target** mengonversi sens pro ke DPI kamu lalu mengisi pengaturan aim test.
 - **Referensi terbuka**: tabel yaw tiap game dan rentang cm/360° umum.
 - Responsif, dark theme, animasi hemat, dukungan `prefers-reduced-motion`.
 
@@ -175,7 +175,10 @@ cm/360° dan eDPI dihitung ulang dari `game`, `sens`, dan `dpi` — tidak diambi
 
 ## Preset pro
 
-Daftar ada di `PRO_PRESETS` (bagian atas `app.js`): 6 pemain per game untuk VALORANT, CS2, dan Apex Legends. Sumber data: [prosettings.net](https://prosettings.net/lists/valorant/) (daftar VALORANT, CS2, Apex Legends), dicek **23 Desember 2026** dan dicocokkan ulang dengan daftar tiap game (termasuk nama tim).
+Daftar ada di `PRO_PRESETS` (bagian atas `app.js`): 6 pemain per game untuk VALORANT, CS2, Apex Legends, dan Rust. Sumber data: [prosettings.net](https://prosettings.net/lists/valorant/) (VALORANT, CS2, Apex Legends) dan [AimBench](https://aimbench.com/games/rust) (Rust), dicek **24 Desember 2026** dan dicocokkan ulang dengan daftar tiap game (termasuk nama tim).
+
+- Daftar Rust berasal dari AimBench dan berisi streamer/kreator (Posty, hJune, Trausi, Frost, Blooprint, Welyn), karena belum ada daftar pro esports KBM yang kredibel. Halo Infinite, ARC Raiders, dan Roblox sengaja belum punya preset: Halo Infinite didominasi pro controller, sedangkan ARC Raiders dan Roblox belum punya daftar pro/KBM yang terverifikasi.
+- cm/360° Rust di aplikasi dihitung dengan yaw 0.1125; AimBench memakai FOV 90 sehingga nilai cm/360° di situsnya bisa lebih kecil (contoh Posty: 30.8 cm di AimBench vs 36.9 cm di sini). DPI dan sens mentahnya tetap sama.
 
 - Angka yang ditampilkan adalah sens **hipfire**. Multiplier ADS/scope tidak disertakan karena tiap pemain mengaturnya sendiri.
 - Tombol **Pakai buat target** tidak menyalin DPI pro mentah-mentah. Sens pro dikonversi ke DPI yang sedang ada di pengaturan uji (dianggap DPI mouse kamu), dengan cm/360° pro sebagai acuan:
