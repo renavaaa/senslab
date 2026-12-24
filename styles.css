@@ -1619,10 +1619,12 @@ kbd {
   background: rgba(4, 8, 14, 0.42);
 }
 .coach-chart svg { display: block; width: 100%; height: auto; }
-.coach-legend { display: flex; gap: 14px; margin-top: 7px; color: var(--dim); font-size: 0.6rem; }
+.coach-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 7px; color: var(--dim); font-size: 0.6rem; }
 .coach-legend span { display: flex; align-items: center; gap: 6px; }
+.coach-legend span[hidden] { display: none; }
 .legend-dot { width: 6px; height: 6px; border-radius: 50%; background: #8fa8c8; }
 .legend-line { width: 14px; height: 0; border-top: 1px dashed rgba(53, 224, 255, 0.8); }
+.legend-line.avg { border-top-color: rgba(255, 209, 102, 0.85); }
 
 .coach-progress,
 .coach-perfect {

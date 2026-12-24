@@ -91,9 +91,11 @@ Ada dua lapis analisis yang tampil setelah uji selesai: **AI online** di atas da
 1. Ambil maksimal 5 **titik sens berbeda** terakhir (semua game, karena cm/360° bisa dibandingkan). Uji berulang di sens yang sama digabung dan dipakai skor terbaiknya.
 2. Titik data = `log(cm/360°)` vs skor, supaya perubahan sens terbaca proporsional.
 3. Kalau ada ≥3 titik, fit kurva kuadratik dan cari puncaknya. Kalau puncak masih di dalam rentang uji, itu jadi rekomendasi. Kalau tidak, algoritma mengambil titik tengah antara sens terbaik dan tetangga terbaiknya, atau satu langkah 10% bila puncak ada di tepi.
-4. Angka rekomendasi dikonversi balik ke sens game aktif memakai DPI yang sama, lalu bisa langsung diuji lewat tombol **Uji rekomendasi**.
+4. **Kurva `avg` (waktu rata-rata per target):** dari ≥3 titik valid, AI memodelkan `avg` terhadap `log(cm/360°)`. Kuadratik dipakai bila ≥4 titik, cekung ke atas, dan minimumnya di dalam rentang uji; selain itu linear. `predictedAvg` di `cm` rekomendasi ditampilkan sebagai chip **Perkiraan avg**, disebut di alasan, dan digambar sebagai garis putus-putus amber dengan sumbu kanan di grafik.
+5. **Avg ikut memilih sens:** kalau rekomendasi skor diprediksi membuat `avg` lebih lambat >3% dibanding sens terbaik, sementara tambahan skornya <3 poin, AI mengikuti titik tercepat kurva `avg` (`approach: 'avg'`) bila titik itu memang lebih cepat dari sens terbaik (≥1%). Kalau tidak ada titik yang lebih cepat, AI mempertahankan sens terbaik (`approach: 'hold'`).
+6. Angka rekomendasi dikonversi balik ke sens game aktif memakai DPI yang sama, lalu bisa langsung diuji lewat tombol **Uji rekomendasi**.
 
-Tingkat keyakinan: **tinggi** bila ≥5 titik, kurva cocok (R² ≥ 0.55), dan rekomendasi di dalam rentang uji; **sedang** bila ≥4 titik atau puncak kurva terdeteksi; **rendah** bila data masih <3 atau semua uji memakai sens sama.
+Tingkat keyakinan: **tinggi** bila ≥5 titik, kurva cocok (R² ≥ 0.55), dan rekomendasi di dalam rentang uji; **sedang** bila ≥4 titik atau puncak kurva terdeteksi; **rendah** bila data masih <3 atau semua uji memakai sens sama. `predictedAvg` dibatasi 0,15–8 detik dan tidak tersedia pada mode `perfect`/`need-data`. Entri riwayat lama tanpa `avg` valid diabaikan untuk model avg.
 
 ### AI online (opsional)
 

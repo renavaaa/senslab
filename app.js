@@ -148,6 +148,7 @@ const els = {
   coachNote: $('#coachNote'),
   coachChart: $('#coachChart'),
   coachLegend: $('#coachLegend'),
+  coachLegendAvg: $('#coachLegendAvg'),
   onlineCoach: $('#onlineCoach'),
   onlineSource: $('#onlineSource'),
   onlineStatus: $('#onlineStatus'),
@@ -2215,6 +2216,78 @@ function fitQuadratic(points) {
   return { a, b, c, r2 };
 }
 
+function fitLinear(points) {
+  const n = points.length;
+  if (n < 2) return null;
+  let sx = 0;
+  let sy = 0;
+  let sxx = 0;
+  let sxy = 0;
+  points.forEach(({ x, y }) => {
+    sx += x;
+    sy += y;
+    sxx += x * x;
+    sxy += x * y;
+  });
+  const denom = n * sxx - sx * sx;
+  if (Math.abs(denom) < 1e-12) return null;
+  const m = (n * sxy - sx * sy) / denom;
+  const b = (sy - m * sx) / n;
+  const mean = sy / n;
+  let ssTot = 0;
+  let ssRes = 0;
+  points.forEach(({ x, y }) => {
+    ssTot += (y - mean) ** 2;
+    ssRes += (y - (m * x + b)) ** 2;
+  });
+  return { m, b, r2: ssTot > 1e-9 ? 1 - ssRes / ssTot : 1 };
+}
+
+// Model avg (waktu rata-rata per target) terhadap ln(cm).
+// Kuadratik dipakai hanya jika >= 4 titik, cekung ke atas (a > 0), dan minimumnya di dalam rentang uji.
+function fitAvgModel(recent) {
+  const points = recent
+    .filter((item) => Number.isFinite(item.cm) && item.cm > 0 && Number.isFinite(item.avg) && item.avg > 0)
+    .map((item) => ({ x: Math.log(item.cm), y: item.avg }));
+  if (points.length < 3) return null;
+  const xs = points.map((point) => point.x);
+  const minX = Math.min(...xs);
+  const maxX = Math.max(...xs);
+  if (maxX - minX < 1e-6) return null;
+  const quad = points.length >= 4 ? fitQuadratic(points) : null;
+  if (quad && quad.a > 1e-9) {
+    const optX = -quad.b / (2 * quad.a);
+    if (optX > minX && optX < maxX) {
+      return {
+        kind: 'quad',
+        a: quad.a,
+        b: quad.b,
+        c: quad.c,
+        r2: quad.r2,
+        minX,
+        maxX,
+        optCm: Math.exp(optX),
+        evalAt: (cm) => {
+          const x = Math.log(cm);
+          return quad.a * x * x + quad.b * x + quad.c;
+        },
+      };
+    }
+  }
+  const linear = fitLinear(points);
+  if (!linear) return null;
+  return {
+    kind: 'linear',
+    m: linear.m,
+    b: linear.b,
+    r2: linear.r2,
+    minX,
+    maxX,
+    optCm: null,
+    evalAt: (cm) => linear.m * Math.log(cm) + linear.b,
+  };
+}
+
 function computeCoach(entry, pool) {
   let history = Array.isArray(pool) ? pool.slice() : loadHistory();
   if (!history.some((item) => item.ts === entry.ts)) history = history.concat(entry);
@@ -2252,6 +2325,8 @@ function computeCoach(entry, pool) {
       sens: bestSensForGame,
       cm: best.cm,
       predicted: null,
+      predictedAvg: null,
+      avgModel: null,
       confidence: 'tinggi',
       why: `Skor 100 di ${num(bestSensForGame, 3)} (${num(best.cm, 1)} cm/360°). Sens ini sudah ada di puncak uji — pertahankan dan latih konsistensi.`,
     };
@@ -2268,6 +2343,8 @@ function computeCoach(entry, pool) {
       sens: recSens,
       cm: recCm,
       predicted: null,
+      predictedAvg: null,
+      avgModel: null,
       confidence: 'rendah',
       why: `Baru ${n} titik sens — AI butuh minimal 3, ideal 5 titik dengan sens berbeda. Sebagai langkah awal, coba sens ${direction} (${num(recCm, 1)} cm/360°) untuk mulai membaca kurva.`,
     };
@@ -2275,6 +2352,7 @@ function computeCoach(entry, pool) {
 
   const points = recent.map((item) => ({ x: Math.log(item.cm), y: item.score, cm: item.cm }));
   const fit = fitQuadratic(points);
+  const avgModel = fitAvgModel(recent);
   const xs = points.map((point) => point.x);
   const minX = Math.min(...xs);
   const maxX = Math.max(...xs);
@@ -2287,6 +2365,8 @@ function computeCoach(entry, pool) {
       sens: bestSensForGame,
       cm: best.cm,
       predicted: null,
+      predictedAvg: null,
+      avgModel: null,
       confidence: 'rendah',
       why: 'Semua uji memakai sens yang sama, jadi belum ada kurva yang bisa dibaca. Uji sens lain sekitar 10% lebih cepat dan 10% lebih lambat dari angka ini.',
     };
@@ -2327,7 +2407,36 @@ function computeCoach(entry, pool) {
     }
   }
 
+  // Kurva avg ikut dipertimbangkan: kalau rekomendasi skor membuat target lebih lambat
+  // (> 3%) padahal tambahan skornya tipis (< 3 poin), ikuti titik tercepat kurva avg
+  // bila titik itu memang lebih cepat dari sens terbaik; kalau tidak, pertahankan sens terbaik.
+  let avgAdjusted = false;
+  let avgHold = false;
+  if (avgModel && avgModel.kind === 'quad' && Number.isFinite(best.avg) && best.avg > 0) {
+    const predAtRec = clamp(avgModel.evalAt(recCm), 0.15, 8);
+    const scoreGain = predicted != null ? predicted - best.score : 0;
+    const optCm = clamp(avgModel.optCm, 8, 90);
+    const predAtOpt = clamp(avgModel.evalAt(optCm), 0.15, 8);
+    if (predAtRec > best.avg * 1.03 && (predicted == null || scoreGain < 3)) {
+      if (predAtOpt < best.avg * 0.99 && Math.abs(optCm - recCm) > 0.05) {
+        recCm = optCm;
+        approach = 'avg';
+        predicted = null;
+        avgAdjusted = true;
+      } else if (Math.abs(best.cm - recCm) > 0.05) {
+        recCm = best.cm;
+        approach = 'hold';
+        predicted = null;
+        avgHold = true;
+      }
+    }
+  }
+
   recCm = clamp(recCm, 8, 90);
+  let predictedAvg = avgModel ? clamp(avgModel.evalAt(recCm), 0.15, 8) : null;
+  if (predictedAvg != null && Number.isFinite(best.avg) && best.avg > 0 && Math.abs(recCm - best.cm) < 0.05) {
+    predictedAvg = best.avg;
+  }
   const recSens = roundSens(sensForCm(game, recCm, dpi));
   const deltaPct = (recCm / best.cm - 1) * 100;
   const direction = recCm < best.cm - 0.05 ? 'lebih cepat' : recCm > best.cm + 0.05 ? 'lebih lambat' : 'hampir sama';
@@ -2342,6 +2451,10 @@ function computeCoach(entry, pool) {
     why += `Kurva performa memuncak di sekitar ${num(recCm, 1)} cm — ${Math.abs(deltaPct) < 1 ? 'praktis sama dengan' : `${num(Math.abs(deltaPct), 0)}% ${direction} dari`} sens terbaikmu.`;
   } else if (approach === 'step') {
     why += `Puncaknya belum terlihat di rentang yang diuji, jadi AI menyarankan satu langkah ${direction} (${num(Math.abs(deltaPct), 0)}%) untuk uji berikutnya.`;
+  } else if (approach === 'avg') {
+    why += 'Kurva waktu rata-rata paling cepat di sekitar titik ini; karena selisih skor di puncak lain tipis, AI mengikuti kurva waktu rata-rata agar target lebih cepat ditembak.';
+  } else if (approach === 'hold') {
+    why += 'Kenaikan skor di titik lain tipis dan justru memperlambat waktu rata-rata, jadi AI mempertahankan sens terbaikmu.';
   } else {
     why += 'Skor di kedua sisi titik terbaik lebih rendah, jadi rekomendasi di antara titik terbaik dan tetangga terbaiknya untuk mempersempit puncak.';
   }
@@ -2352,12 +2465,22 @@ function computeCoach(entry, pool) {
     why += ` Waktu rata-rata ${num(best.avg, 2)}s per target masih tinggi; sens sedikit lebih cepat bisa membantu.`;
   }
 
+  if (predictedAvg != null && Number.isFinite(best.avg) && best.avg > 0) {
+    const diffPct = Math.abs(predictedAvg - best.avg) / best.avg * 100;
+    const avgDir = predictedAvg < best.avg - 0.01 ? 'lebih cepat' : predictedAvg > best.avg + 0.01 ? 'lebih lambat' : 'praktis sama';
+    why += ` Perkiraan waktu rata-rata di sens ini ~${num(predictedAvg, 2)}s per target (sekarang ${num(best.avg, 2)}s, ${avgDir}${avgDir === 'praktis sama' ? '' : ` ${num(diffPct, 0)}%`}).`;
+  }
+
   return {
     ...base,
     mode: 'recommend',
     sens: recSens,
     cm: recCm,
     predicted,
+    predictedAvg,
+    avgModel,
+    avgAdjusted,
+    avgHold,
     confidence,
     why,
     approach,
@@ -2384,11 +2507,11 @@ function coachPerfectHtml() {
 }
 
 function buildCoachChart(coach) {
-  const { recent, best, predicted } = coach;
+  const { recent, best, predicted, avgModel } = coach;
   const recCm = coach.cm;
   const W = 340;
   const H = 172;
-  const pad = { l: 32, r: 14, t: 14, b: 28 };
+  const pad = { l: 32, r: avgModel ? 28 : 14, t: 14, b: 28 };
   const cms = recent.map((item) => item.cm);
   const minTestCm = Math.min(...cms);
   const maxTestCm = Math.max(...cms);
@@ -2442,12 +2565,45 @@ function buildCoachChart(coach) {
       <text x="${pad.l - 6}" y="${(Number(y) + 3).toFixed(1)}" text-anchor="end" fill="#5f6b80" font-size="8" font-family="monospace">${Math.round(value)}</text>`;
   }).join('');
 
+  let avgLayer = '';
+  if (avgModel) {
+    const avgVals = recent
+      .map((item) => item.avg)
+      .filter((value) => Number.isFinite(value) && value > 0);
+    if (coach.predictedAvg != null) avgVals.push(coach.predictedAvg);
+    if (avgVals.length) {
+      let aLo = Math.max(0.1, Math.min(...avgVals) - 0.06);
+      let aHi = Math.max(...avgVals) + 0.06;
+      if (aHi - aLo < 0.2) {
+        const mid = (aLo + aHi) / 2;
+        aLo = Math.max(0.1, mid - 0.1);
+        aHi = mid + 0.1;
+      }
+      const ay = (value) => pad.t + (1 - (value - aLo) / (aHi - aLo)) * (H - pad.t - pad.b);
+      const clampAvg = (value) => Math.min(aHi, Math.max(aLo, value));
+      const avgPoints = [];
+      for (let i = 0; i <= 60; i += 1) {
+        const cm = Math.exp(xLo + (xHi - xLo) * (i / 60));
+        avgPoints.push(`${sx(cm).toFixed(1)},${ay(clampAvg(avgModel.evalAt(cm))).toFixed(1)}`);
+      }
+      const avgCurve = `<path d="M${avgPoints.join(' L')}" fill="none" stroke="rgba(255,209,102,.7)" stroke-width="1.6" stroke-dasharray="4 4"/>`;
+      const avgDots = recent
+        .filter((item) => Number.isFinite(item.avg) && item.avg > 0)
+        .map((item) => `<circle cx="${sx(item.cm).toFixed(1)}" cy="${ay(clampAvg(item.avg)).toFixed(1)}" r="2.4" fill="#ffd166" stroke="#0a0f18" stroke-width="1"><title>avg ${num(item.avg, 2)}s · ${num(item.sens, 3)}</title></circle>`)
+        .join('');
+      const avgAxis = [aLo, (aLo + aHi) / 2, aHi]
+        .map((value) => `<text x="${W - pad.r + 6}" y="${(ay(value) + 3).toFixed(1)}" text-anchor="start" fill="#a8905a" font-size="7.5" font-family="monospace">${num(value, 2)}s</text>`)
+        .join('');
+      avgLayer = avgCurve + avgDots + avgAxis;
+    }
+  }
+
   const recX = sx(recCm).toFixed(1);
   const marker = predicted != null
     ? `<path d="M${recX},${sy(clampY(predicted)).toFixed(1)} l5,-7 l-5,-7 l-5,7 z" fill="#35e0ff"/>`
     : `<path d="M${recX},${pad.t + 9} l4,-6 l-4,-6 l-4,6 z" fill="#35e0ff"/>`;
 
-  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Grafik skor terhadap cm per 360 derajat, dengan rekomendasi sens dari AI">
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Grafik skor dan waktu rata-rata terhadap cm per 360 derajat, dengan rekomendasi sens dari AI">
     <defs>
       <linearGradient id="coachArea" x1="0" y1="0" x2="0" y2="1">
         <stop offset="0" stop-color="#35e0ff" stop-opacity=".2"/>
@@ -2457,6 +2613,7 @@ function buildCoachChart(coach) {
     ${grid}
     ${area}
     ${curve}
+    ${avgLayer}
     <line x1="${recX}" x2="${recX}" y1="${pad.t}" y2="${H - pad.b}" stroke="rgba(53,224,255,.5)" stroke-width="1" stroke-dasharray="3 4"/>
     ${marker}
     ${dots}
@@ -2498,6 +2655,7 @@ function renderCoach(entry) {
     `Akurasi <b>${Math.round(coach.best.acc * 100)}%</b>`,
   ];
   if (coach.predicted != null) stats.push(`Potensi <b>~${Math.round(coach.predicted)}</b>`);
+  if (coach.predictedAvg != null) stats.push(`Perkiraan avg <b>~${num(coach.predictedAvg, 2)}s</b>`);
   stats.push(`Data <b>${coach.n}/5</b>`);
   els.coachStats.innerHTML = stats.map((item) => `<span class="coach-stat">${item}</span>`).join('');
 
@@ -2515,11 +2673,13 @@ function renderCoach(entry) {
     els.coachChart.innerHTML = coachPerfectHtml();
     els.coachLegend.hidden = true;
   } else {
-    els.coachNote.textContent = coach.n < 5
+    els.coachNote.textContent = (coach.n < 5
       ? `Baru ${coach.n}/5 titik sens. Satu-dua uji di sens berbeda akan membuat rekomendasi makin yakin.`
-      : 'Dihitung dari maksimal 5 titik sens berbeda; selalu konfirmasi dengan uji ulang.';
+      : 'Dihitung dari maksimal 5 titik sens berbeda; selalu konfirmasi dengan uji ulang.')
+      + (coach.avgModel ? ' Garis amber = perkiraan waktu rata-rata per target (sumbu kanan).' : '');
     els.coachChart.innerHTML = buildCoachChart(coach);
     els.coachLegend.hidden = false;
+    if (els.coachLegendAvg) els.coachLegendAvg.hidden = !coach.avgModel;
   }
 }
 
